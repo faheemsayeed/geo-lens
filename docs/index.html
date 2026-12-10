@@ -3,22 +3,492 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GEO Lens: AI Search Visibility Checker for Chrome</title>
-<meta name="description" content="GEO Lens is a Chrome extension that audits any web page for AI search visibility: crawler access, schema, content, E-E-A-T and answer format, scored by page type.">
+<title>GEO Lens: AI search readiness audit for Chrome</title>
+<meta name="claude:search" content="Product landing page for GEO Lens, a Chrome extension that audits a web page for AI search readiness. It shows the extension's score with the weighted arithmetic behind it, the per-page-type weight table, a security review section with permissions and network requests, an install guide and an FAQ. White technical-report style with indigo accents and dark product screenshots.">
+<meta name="description" content="GEO Lens is a Chrome extension that audits a page for AI search readiness: AI crawler rules, structured data, extractable content, E-E-A-T and answer format, weighted by page type. Free, no account, no backend.">
+<link rel="canonical" href="https://faheemsayeed.github.io/geo-lens/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="GEO Lens: AI search readiness audit for Chrome">
+<meta property="og:description" content="Page-type-aware audit of crawler access, schema, content, E-E-A-T and answer format, with the scoring arithmetic shown.">
+<meta property="og:url" content="https://faheemsayeed.github.io/geo-lens/">
+<meta property="og:image" content="https://faheemsayeed.github.io/geo-lens/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://faheemsayeed.github.io/geo-lens/#app",
+      "name": "GEO Lens",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Chrome",
+      "description": "Chrome extension that audits a web page for AI search readiness across crawler access, schema, content extractability, E-E-A-T and answer format, weighted by page type.",
+      "url": "https://faheemsayeed.github.io/geo-lens/",
+      "softwareVersion": "1.0.0",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "author": { "@id": "https://faheemsayeed.github.io/geo-lens/#author" },
+      "codeRepository": "https://github.com/faheemsayeed/geo-lens"
+    },
+    {
+      "@type": "Person",
+      "@id": "https://faheemsayeed.github.io/geo-lens/#author",
+      "name": "Sayeed",
+      "jobTitle": "Technical SEO",
+      "url": "https://github.com/faheemsayeed",
+      "sameAs": ["https://github.com/faheemsayeed"]
+    }
+  ]
+}
+</script>
 <style>
-  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 860px; margin: 48px auto; padding: 0 20px; line-height: 1.6; color: #1f2937; }
-  h1 { font-size: 34px; margin-bottom: 4px; } .sub { color: #4b5563; font-size: 19px; margin-top: 0; }
-  img { max-width: 100%; border-radius: 10px; margin: 24px 0; box-shadow: 0 8px 30px rgba(0,0,0,.15); }
-  a { color: #4f46e5; } footer { margin-top: 40px; color: #6b7280; font-size: 14px; }
+/* VOICE work: a technical document for SEO leads, agency owners and the IT reviewer who signs off
+   IDEA the page is laid out like the audit report an agency hands a client: exhibits, a method appendix, a security annex
+   PICTURE exhibit A: a real audit beside the weighted sum that produced its score
+   COLOUR white paper, ink, one indigo from the product's logo, score greens/ambers/reds only on data
+   TYPE Geist for everything, Geist Mono only for file paths, user-agents and figures in ledgers
+   LAYOUT title across the top with status and CTAs to its right; exhibit full width beneath; phone stacks title, exhibit, CTAs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f14);--ink:light-dark(#0d0f14,#e9eaf0);--mute:light-dark(#4b5160,#a3a8b8);--line:light-dark(#e3e5ea,#262935);--soft:light-dark(#f5f6f8,#16181f);--ind:light-dark(#4338ca,#a5b4fc);--indbg:light-dark(#eef0ff,#1d1f3a);--good:light-dark(#15803d,#4ade80);--warn:light-dark(#b45309,#fbbf24);--bad:light-dark(#b91c1c,#f87171);--panel:#14151c}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--ind)}
+img{max-width:100%;height:auto;display:block}
+code,.mono{font-family:"Geist Mono",ui-monospace,Menlo,monospace;font-size:.92em;overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(40px,6vw,88px) max(5vw,16px)}
+.band+.band{border-top:1px solid var(--line)}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5.2vw,56px);font-weight:600}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:600;max-width:22ch}
+h3{font-size:19px;font-weight:600;letter-spacing:-.01em}
+p{margin:0}
+.lede{font-size:clamp(17px,1.6vw,19px);color:var(--mute);max-width:60ch}
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px;align-items:end;margin-bottom:40px}
+.sec-head p{color:var(--mute);max-width:56ch}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:0 max(5vw,16px)}
+nav .wrap{display:flex;align-items:center;gap:28px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink);text-decoration:none;font-size:17px;margin-right:auto}
+.brand img{width:26px;height:26px}
+nav .links{display:flex;gap:24px;flex-wrap:wrap}
+nav .links a{color:var(--mute);text-decoration:none;font-size:15px}
+nav .links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:8px;font-weight:600;font-size:15.5px;text-decoration:none;border:1px solid transparent;white-space:nowrap}
+.btn.pri{background:var(--ind);color:light-dark(#fff,#0e0f14)}
+.btn.pri:hover{filter:brightness(1.1)}
+.btn.sec{border-color:var(--line);color:var(--ink);background:var(--bg)}
+.btn.sec:hover{border-color:var(--mute)}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--ind);outline-offset:3px}
+nav .btn{min-height:38px;padding:0 14px;font-size:14.5px}
+/* hero */
+.hero{padding-top:clamp(40px,6vw,80px);padding-bottom:0}
+.hero-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px 64px;align-items:end}
+.hero-top .lede{margin-top:20px}
+.status{border:1px solid var(--line);border-radius:10px;padding:20px;background:var(--soft)}
+.status .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.status p{font-size:15px;color:var(--mute)}
+.status strong{color:var(--ink);font-weight:600}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--warn);margin-right:8px;vertical-align:1px}
+.exhibit{margin-top:clamp(36px,5vw,64px);display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--soft)}
+.shot{background:var(--panel);display:flex;align-items:flex-start;justify-content:center}
+.ledger{padding:clamp(20px,3vw,40px);display:flex;flex-direction:column;gap:18px}
+.cap{font-size:14px;color:var(--mute)}
+.cap b{color:var(--ink);font-weight:600}
+table{border-collapse:collapse;width:100%}
+.led td,.led th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.led th{font-weight:500;color:var(--mute);font-size:14px}
+.led td:first-child,.led th:first-child{text-align:left;white-space:normal;padding-left:0}
+.led td.mono{font-size:15px}
+.led tfoot td{border-bottom:0;border-top:2px solid var(--ink);font-weight:600;font-size:17px}
+.bar{height:6px;border-radius:3px;background:var(--line);margin-top:6px;max-width:180px}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--good)}
+.note{font-size:14.5px;color:var(--mute);border-left:2px solid var(--ind);padding-left:14px}
+/* dimensions */
+.dims{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:2px solid var(--ink)}
+.dim{padding:20px 20px 24px 0;border-right:1px solid var(--line)}
+.dim+.dim{padding-left:20px}
+.dim:last-child{border-right:0}
+.dim h3{margin-bottom:10px}
+.dim p{font-size:15px;color:var(--mute)}
+.dim .k{font-family:"Geist Mono",monospace;font-size:13.5px;color:var(--ind);display:block;margin-bottom:8px}
+/* feature rows */
+.feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:40px 72px;align-items:center;margin-top:72px}
+.feat.flip{grid-template-columns:minmax(0,420px) minmax(0,1fr)}
+.feat.flip .txt{order:2}
+.feat .frame{background:var(--panel);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.feat .txt h3{font-size:clamp(22px,2.2vw,28px);letter-spacing:-.02em;margin-bottom:14px}
+.feat .txt p{color:var(--mute);max-width:54ch}
+.feat .txt p+p{margin-top:12px}
+.crawlers{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.crawlers code{background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:3px 8px;font-size:13.5px}
+/* weights */
+.scroll{overflow-x:auto}
+.wt{min-width:720px}
+.wt th,.wt td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wt th{font-weight:500;color:var(--mute);font-size:14px;vertical-align:bottom}
+.wt td:first-child,.wt th:first-child{text-align:left;padding-left:0}
+.wt td.w{position:relative}
+.wt td.w span{position:relative;z-index:1}
+.wt td.w::before{content:"";position:absolute;left:10px;right:10px;top:6px;bottom:6px;border-radius:4px;background:var(--ind);opacity:var(--a)}
+.wt td.top span{font-weight:600}
+.wt tr.hl td{background:var(--indbg)}
+.wt td.wc{color:var(--mute)}
+.below{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin-top:40px}
+.below p{font-size:15px;color:var(--mute);margin-top:8px}
+/* workflow */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;counter-reset:s}
+.step{padding:24px 24px 0 0;border-top:2px solid var(--ink)}
+.step+.step{padding-left:24px;border-left:1px solid var(--line)}
+.step b{display:block;font-size:14px;color:var(--ind);margin-bottom:8px;font-weight:600}
+.step h3{margin-bottom:10px}
+.step p{font-size:15px;color:var(--mute)}
+/* security */
+.sec{background:var(--panel);color:#e9eaf0}
+.sec h2{color:#fff}
+.sec .sec-head p{color:#a3a8b8}
+.sec a{color:#a5b4fc}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1.1fr) 56px minmax(0,1.3fr);align-items:stretch}
+.node{border:1px solid #2d3040;border-radius:10px;padding:18px;background:#1a1c25}
+.node h3{color:#fff;font-size:16.5px;margin-bottom:8px}
+.node p{font-size:14.5px;color:#a3a8b8}
+.node code{color:#c7d2fe;font-size:13.5px}
+.node ul{margin:8px 0 0;padding-left:18px;font-size:14.5px;color:#c9ccd8}
+.node.off{border-style:dashed;background:transparent;margin-top:14px}
+.arrow{display:flex;align-items:center;justify-content:center;color:#6b7184}
+.arrow svg{width:40px;height:14px}
+.annex{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:48px;margin-top:56px}
+.perm td,.perm th{padding:12px 10px 12px 0;border-bottom:1px solid #2d3040;text-align:left;vertical-align:top;font-size:15px}
+.perm th{color:#a3a8b8;font-weight:500;font-size:14px}
+.perm td:first-child{white-space:nowrap;color:#fff}
+.perm td{color:#c9ccd8}
+.facts{display:grid;gap:14px;align-content:start}
+.facts div{border-top:1px solid #2d3040;padding-top:14px}
+.facts h3{color:#fff;font-size:16px;margin-bottom:4px}
+.facts p{font-size:14.5px;color:#a3a8b8}
+/* limits + faq */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px 72px}
+.limits{list-style:none;margin:24px 0 0;padding:0;border-top:2px solid var(--ink)}
+.limits li{padding:16px 0;border-bottom:1px solid var(--line)}
+.limits b{display:block;font-weight:600;margin-bottom:4px}
+.limits span{color:var(--mute);font-size:15px}
+details{border-bottom:1px solid var(--line)}
+details:first-of-type{border-top:2px solid var(--ink)}
+summary{cursor:pointer;padding:16px 32px 16px 0;font-weight:600;list-style:none;position:relative;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:4px;top:13px;font-size:20px;font-weight:400;color:var(--mute)}
+details[open] summary::after{content:"−"}
+details p{padding:0 0 18px;color:var(--mute);font-size:15.5px;max-width:62ch}
+/* install */
+.install{background:var(--indbg)}
+.inst{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px 72px;align-items:start}
+.inst ol{margin:0;padding:0;list-style:none;counter-reset:i;border-top:2px solid var(--ink)}
+.inst li{counter-increment:i;padding:14px 0 14px 40px;border-bottom:1px solid color-mix(in srgb,var(--ind) 22%,transparent);position:relative}
+.inst li::before{content:counter(i);position:absolute;left:0;top:13px;width:26px;height:26px;border-radius:50%;background:var(--ind);color:light-dark(#fff,#0e0f14);font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.inst .lede{margin:18px 0 26px}
+.inst .row{display:flex;gap:12px;flex-wrap:wrap}
+.inst .small{font-size:14.5px;color:var(--mute);margin-top:22px;max-width:52ch}
+.author{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 72px;align-items:start}
+.author p{color:var(--mute)}
+.author p+p{margin-top:12px}
+footer{border-top:1px solid var(--line);padding:28px max(5vw,16px);font-size:14.5px;color:var(--mute)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+footer .wrap span{margin-right:auto}
+footer a{color:var(--mute)}
+@media(max-width:980px){
+  .dims{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dim{border-right:0;border-bottom:1px solid var(--line);padding:20px 20px 20px 0!important}
+  .dim:nth-child(odd){padding-right:20px!important}
+  .dim:last-child{grid-column:1/-1}
+  .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .step:nth-child(3){border-left:0;padding-left:0}
+  .step{padding-bottom:24px}
+  .flow{grid-template-columns:minmax(0,1fr);gap:0}
+  .arrow{height:40px}
+  .arrow svg{transform:rotate(90deg)}
+  .annex{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:860px){
+  .hero-top,.sec-head,.feat,.feat.flip,.two,.inst,.author,.below{grid-template-columns:minmax(0,1fr)}
+  .feat.flip .txt{order:0}
+  .feat .frame{max-width:480px}
+  .exhibit{grid-template-columns:minmax(0,1fr)}
+  .shot img{max-width:480px;width:100%}
+  nav .links{display:none}
+}
+@media(max-width:600px){
+  .dims,.steps{grid-template-columns:minmax(0,1fr)}
+  .step,.step+.step{border-left:0;padding-left:0}
+  .dim{padding-right:0!important}
+  .led th:nth-child(3),.led td:nth-child(3){display:none}
+  .perm td:first-child{white-space:normal}
+  .btn{white-space:normal}
+}
 </style>
 </head>
 <body>
-<h1>GEO Lens</h1>
-<p class="sub">Check whether AI search engines can crawl, understand and cite a page.</p>
-<p>GEO Lens is a Chrome extension for SEO practitioners, content teams and developers. It detects the page type and scores five dimensions, weighted for that type: crawler access (robots.txt rules for 14 AI crawlers, llms.txt, XML sitemaps), schema readiness, content extractability, E-E-A-T signals and answer format. Every finding comes with a fix, ranked by impact.</p>
-<img src="https://raw.githubusercontent.com/faheemsayeed/geo-lens/main/store-assets/01-score.png" alt="GEO Lens popup showing a GEO score of 88 with five dimension scores">
-<p>Everything runs in your browser. No accounts, no tracking, no data leaves your device.</p>
-<p><a href="https://github.com/faheemsayeed/geo-lens">Source on GitHub</a> · <a href="privacy.html">Privacy policy</a></p>
-<footer>Built by Sayeed.</footer>
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="img/icon.png" alt="">GEO Lens</a>
+    <div class="links">
+      <a href="#checks">What it checks</a>
+      <a href="#method">Scoring method</a>
+      <a href="#security">Security review</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <a class="btn sec" href="https://github.com/faheemsayeed/geo-lens">GitHub</a>
+  </div>
+</nav>
+
+<main id="top">
+<section class="band hero">
+  <div class="wrap">
+    <div class="hero-top">
+      <div>
+        <h1>An AI search readiness audit for the page in your current tab</h1>
+        <p class="lede">GEO Lens reads the page, works out what kind of page it is, and checks what ChatGPT, Perplexity, Gemini and Google AI Overviews depend on: crawler permissions, structured data, extractable copy, authorship signals and answer formatting. You get a score you can recompute by hand and a list of fixes with their point value.</p>
+      </div>
+      <div class="status">
+        <p><span class="dot"></span><strong>Not on the Chrome Web Store yet.</strong> Version 1.0.0 is complete and the source is public. Until the store listing is live, you can load it from GitHub in about two minutes.</p>
+        <div class="row">
+          <a class="btn pri" href="#install">Install from source</a>
+          <a class="btn sec" href="https://github.com/faheemsayeed/geo-lens">Read the code</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="exhibit">
+      <div class="shot"><img src="img/01-score.png" width="480" height="600" alt="GEO Lens popup auditing a blog article: GEO score 88, grade A, with dimension scores Crawl Access 96, Schema 100, Content 84, E-E-A-T 86, Answer Format 76, and an action plan below."></div>
+      <div class="ledger">
+        <p class="cap"><b>How the 88 was reached.</b> Detected as a blog article, so the blog article weights apply. Each dimension score is multiplied by its weight, and the products are summed.</p>
+        <table class="led">
+          <thead><tr><th>Dimension</th><th>Score</th><th>Weight</th><th>Points</th></tr></thead>
+          <tbody id="ledger"></tbody>
+          <tfoot><tr><td>GEO score</td><td></td><td></td><td class="mono" id="ledger-total"></td></tr></tfoot>
+        </table>
+        <p class="note">A product page with the same five scores would land elsewhere, because schema carries 35% there and content 20%. The full weight table is in the <a href="#method">scoring method</a>.</p>
+        <p class="cap">Screenshot from a sample audit of a demo site.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="checks">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Five dimensions, each with checks you would run by hand</h2>
+      <p>None of this is new to a technical SEO. The point is running all of it in one pass, on the rendered page, and getting checks that fit the page type instead of a flat list of warnings.</p>
+    </div>
+    <div class="dims">
+      <div class="dim"><span class="k">crawlerAccess</span><h3>Crawler access</h3><p>robots.txt rules for 14 AI user-agents, meta robots and noai directives, llms.txt at the root and under /.well-known/, and whether the page is listed in an XML sitemap, following indexes and .gz children.</p></div>
+      <div class="dim"><span class="k">schemaReadiness</span><h3>Schema readiness</h3><p>JSON-LD and Microdata graded rich-ready, incomplete or invalid. Flags types that don't belong on the page type, broken @id references and implausible values.</p></div>
+      <div class="dim"><span class="k">contentExtractability</span><h3>Content extractability</h3><p>Heading hierarchy, whether the opening answers the query directly, word count against a range for the page type, semantic HTML, alt text and internal links.</p></div>
+      <div class="dim"><span class="k">eeatSignals</span><h3>E-E-A-T</h3><p>Named authors and bylines, published and modified dates, organization details, and links to the about, contact and policy pages a reviewer looks for.</p></div>
+      <div class="dim"><span class="k">answerFormat</span><h3>Answer format</h3><p>Question-led sections, ordered steps, comparison tables, summaries and definitions: the shapes an answer engine can quote without rewriting.</p></div>
+    </div>
+
+    <div class="feat">
+      <div class="txt">
+        <h3>Each fix names the dimension, the scope and what it is worth</h3>
+        <p>The action plan is sorted by estimated point gain. Each item expands to what was found and how to fix it, written so it can be pasted into a ticket.</p>
+        <p>Fixes that live at the domain level, such as robots.txt, llms.txt, the sitemap or a sitewide Organization block, carry a Site-wide label. Those go to whoever owns the templates, not the page author.</p>
+      </div>
+      <div class="frame"><img src="img/02-action-plan.png" width="480" height="600" loading="lazy" alt="Action plan for a product page scoring 60: increase content depth +12 points, fix 3 errors in Product schema +10, improve E-E-A-T signals +10, unblock an AI crawler, marked site-wide, +8."></div>
+    </div>
+
+    <div class="feat flip">
+      <div class="txt">
+        <h3>Structured data is judged on whether it holds up, not whether it parses</h3>
+        <p>A Product block with no offers parses fine and is still useless to an engine looking for a price. GEO Lens checks required and recommended properties per type and page, and notes when a type sits on the wrong kind of page.</p>
+        <p>For a missing type, it builds a JSON-LD template from the page's own title, description, images and dates, ready to copy and hand to a developer.</p>
+      </div>
+      <div class="frame"><img src="img/03-schema.png" width="480" height="600" loading="lazy" alt="Schema tab listing Organization, WebSite, Person, BlogPosting and HowTo as incomplete, with FAQPage and BreadcrumbList marked rich-ready."></div>
+    </div>
+
+    <div class="feat">
+      <div class="txt">
+        <h3>Crawler rules resolved per user-agent</h3>
+        <p>The site's robots.txt is evaluated for each AI agent separately: a group naming the agent wins over the wildcard group, and the result shows which rule decided it. A noai or noindex robots meta tag overrides both. The llms.txt file, if present, is parsed rather than just detected.</p>
+        <div class="crawlers" id="crawlers"></div>
+      </div>
+      <div class="frame"><img src="img/04-crawlers.png" width="480" height="600" loading="lazy" alt="Crawlers tab showing 14 AI crawlers, 13 allowed and CCBot blocked, and a parsed llms.txt file."></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="method">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>The scoring method, published in full</h2>
+      <p>A contact page has no business being judged on answer format, and an about page lives or dies on E-E-A-T. The weights below are the ones in the shipped code, in <code>utils/constants.js</code>. Darker cells carry more weight; the heaviest dimension for each type is in bold.</p>
+    </div>
+    <div class="scroll">
+      <table class="wt">
+        <thead><tr><th>Detected page type</th><th>Crawler access</th><th>Schema</th><th>Content</th><th>E-E-A-T</th><th>Answer format</th><th>Word count range</th></tr></thead>
+        <tbody id="weights"></tbody>
+      </table>
+    </div>
+    <div class="below">
+      <div><h3>Page type is detected, and can be overridden</h3><p>URL patterns, schema types and on-page structure vote on the type, and the popup shows its confidence. If it gets it wrong, pick the right type and the audit reruns with that type's weights and checks.</p></div>
+      <div><h3>Grades are fixed bands</h3><p>90 and above is A+, 80 A, 70 B, 60 C, 50 D, below 50 F. There is no curve and no comparison to other sites, so a score on Monday means the same thing on Friday.</p></div>
+      <div><h3>Raw data comes with it</h3><p>Export JSON writes the whole audit, including every issue behind every score, so you can diff a page before and after a release or attach the evidence to a client report.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>How an agency or in-house team fits it into a week</h2>
+      <p>It is a single-page tool, so it works best on the templates that matter: one article, one product, one service page, the homepage.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><b>Monday</b><h3>Audit the templates</h3><p>Run it on one URL per template. Most findings repeat across every page built on that template, so one fix covers hundreds of URLs.</p></div>
+      <div class="step"><b>Tuesday</b><h3>Split by owner</h3><p>Site-wide items go to engineering or IT. Page-level content and authorship items go to the content team.</p></div>
+      <div class="step"><b>Wednesday</b><h3>Hand over evidence</h3><p>Attach the JSON export and any generated JSON-LD to the ticket, so the developer sees exactly what was found.</p></div>
+      <div class="step"><b>After release</b><h3>Re-audit and compare</h3><p>Run it again on the same URL and diff the two exports. The weights don't drift between runs, so the change is the work.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band sec" id="security">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>For the security review</h2>
+      <p>Extensions on corporate machines need sign-off. This section is written for whoever gives it. Everything here can be checked against the public source and the manifest.</p>
+    </div>
+    <div class="flow">
+      <div class="node"><h3>The tab you choose</h3><p>Nothing runs until someone clicks the toolbar icon. Then a bundled script reads the rendered DOM of that one tab: headings, text, links, meta tags, structured data.</p></div>
+      <div class="arrow" aria-hidden="true"><svg viewBox="0 0 40 14"><path d="M0 7h36M30 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+      <div class="node"><h3>The extension popup</h3><p>All analysis runs here, in the browser. Results exist in memory and are discarded when the popup closes, unless the user exports them.</p></div>
+      <div class="arrow" aria-hidden="true"><svg viewBox="0 0 40 14"><path d="M0 7h36M30 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+      <div>
+        <div class="node"><h3>Requests to the audited site only</h3><p>Public files on the same origin, with timeouts and size caps:</p><ul><li><code>/robots.txt</code></li><li><code>/llms.txt</code>, <code>/.well-known/llms.txt</code>, <code>/llms-full.txt</code></li><li>sitemaps declared in robots.txt, <code>/sitemap.xml</code>, <code>/sitemap_index.xml</code></li></ul></div>
+        <div class="node off"><h3>No GEO Lens server</h3><p>There is no backend, account, analytics, telemetry or remote code. Nothing is sent to the developer.</p></div>
+      </div>
+    </div>
+    <div class="annex">
+      <div class="scroll">
+        <table class="perm">
+          <thead><tr><th>Manifest entry</th><th>What it allows and why</th></tr></thead>
+          <tbody>
+            <tr><td><code>activeTab</code></td><td>Temporary access to the current tab, granted only by the user's click on the icon. No access to other tabs or browsing history.</td></tr>
+            <tr><td><code>scripting</code></td><td>Injects the extension's own packaged script into that tab to read the DOM for the audit.</td></tr>
+            <tr><td><code>host_permissions</code></td><td>None requested. Site file requests ride on the temporary activeTab grant.</td></tr>
+            <tr><td>Content security policy</td><td><code>script-src 'self'; object-src 'self'</code>. No remote scripts, no eval.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="facts">
+        <div><h3>Small enough to read</h3><p>Vanilla JavaScript, no dependencies, no build step. The runtime is about 350 KB across a handful of modules.</p></div>
+        <div><h3>Reproducible package</h3><p>CI checks syntax and manifest limits on every push and builds the store zip from the runtime files only.</p></div>
+        <div><h3>Written policy</h3><p>The <a href="privacy.html">privacy policy</a> covers data handling in plain terms, with a contact address.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="faq">
+  <div class="wrap two">
+    <div>
+      <h2>What it does not do</h2>
+      <ul class="limits">
+        <li><b>It doesn't check whether you are being cited today.</b><span>It does not query ChatGPT or Perplexity. It checks the conditions that make citation possible, which is the part you control.</span></li>
+        <li><b>It audits one page per run.</b><span>No site crawl. Pair it with your crawler for coverage and use GEO Lens on the templates.</span></li>
+        <li><b>It is not a ranking prediction.</b><span>Answer engines don't publish their selection logic. The checks follow the vendors' published crawler documentation, schema.org and Google's structured data guidance.</span></li>
+        <li><b>Chrome only, for now.</b><span>Built and tested as a Manifest V3 Chrome extension.</span></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Questions</h2>
+      <div style="margin-top:24px">
+        <details><summary>What does it cost?</summary><p>Nothing. There is no account, trial or usage cap. Every check described on this page is in the free extension.</p></details>
+        <details><summary>Can it audit staging or signed-in pages?</summary><p>Yes. It reads the page as rendered in your tab, so anything you can open in Chrome can be audited. The robots.txt and llms.txt checks use whatever that host serves, which on staging is often a blanket Disallow, so read the crawler results with that in mind.</p></details>
+        <details><summary>Why did two similar pages get different scores?</summary><p>Usually because they were detected as different page types and so got different weights. The popup shows the detected type and its confidence; override it if it's wrong.</p></details>
+        <details><summary>Is the source licensed for reuse?</summary><p>The source is public for review. A license file has not been published yet; ask before reusing code.</p></details>
+        <details><summary>How do I report a wrong result?</summary><p>Open an issue on GitHub with the URL and the JSON export. The export carries every input the scorer saw, which is usually enough to reproduce it.</p></details>
+        <details><summary>Will there be a team or paid version?</summary><p>Nothing is announced. The single-page audit described here stays free.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band install" id="install">
+  <div class="wrap inst">
+    <div>
+      <h2>Install it now, from source</h2>
+      <p class="lede">The Chrome Web Store listing isn't live yet. Loading the unpacked extension gives you the same build that will be submitted.</p>
+      <div class="row">
+        <a class="btn pri" href="https://github.com/faheemsayeed/geo-lens/archive/refs/heads/main.zip">Download the ZIP</a>
+        <a class="btn sec" href="https://github.com/faheemsayeed/geo-lens/releases">Watch for the store release</a>
+      </div>
+      <p class="small">On managed Chrome, policy often blocks unpacked extensions. If yours does, wait for the store listing; your admin can then allowlist it by its store ID.</p>
+    </div>
+    <ol>
+      <li>Download the ZIP above and unzip it.</li>
+      <li>Open <code>chrome://extensions</code> in Chrome.</li>
+      <li>Turn on Developer mode, top right.</li>
+      <li>Click Load unpacked and choose the unzipped <code>geo-lens-main</code> folder.</li>
+      <li>Pin GEO Lens from the puzzle-piece menu, open any page and click the icon.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap author">
+    <h2>Built by Sayeed, a technical SEO</h2>
+    <div>
+      <p>During development GEO Lens was run against B2B software sites, Shopify stores, news publishers, SaaS products and live client sites, and the page-type detection and weights were adjusted wherever those runs misclassified a page or scored it unfairly.</p>
+      <p>Code, issues and history are on <a href="https://github.com/faheemsayeed">GitHub</a>.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>GEO Lens 1.0.0</span>
+    <a href="https://github.com/faheemsayeed/geo-lens">Source</a>
+    <a href="https://github.com/faheemsayeed/geo-lens/issues">Report an issue</a>
+    <a href="privacy.html">Privacy policy</a>
+  </div>
+</footer>
+
+<script>
+{
+  const audit = [["Crawler access",96,.12],["Schema",100,.22],["Content",84,.28],["E-E-A-T",86,.23],["Answer format",76,.15]];
+  const col = s => s >= 80 ? "var(--good)" : s >= 60 ? "var(--warn)" : "var(--bad)";
+  let total = 0;
+  document.getElementById("ledger").innerHTML = audit.map(([n,s,w]) => {
+    const p = Math.round(s*w*10)/10; total += p;
+    return `<tr><td>${n}<div class="bar"><i style="width:${s}%;background:${col(s)}"></i></div></td><td class="mono">${s}</td><td class="mono">× ${Math.round(w*100)}%</td><td class="mono">${p.toFixed(1)}</td></tr>`;
+  }).join("");
+  document.getElementById("ledger-total").textContent = `${total.toFixed(1)} → ${Math.round(total)}`;
+
+  const W = [
+    ["Homepage",.20,.30,.20,.20,.10,"300–1,000"],
+    ["Blog article",.12,.22,.28,.23,.15,"800–3,000"],
+    ["Product page",.12,.35,.20,.18,.15,"200–800"],
+    ["Category / listing",.15,.35,.20,.15,.15,"100–600"],
+    ["Service page",.12,.28,.22,.25,.13,"400–2,000"],
+    ["FAQ page",.10,.30,.15,.10,.35,"300–2,000"],
+    ["About page",.10,.30,.15,.40,.05,"300–1,500"],
+    ["Contact page",.10,.40,.15,.25,.10,"50–400"],
+    ["Anything else",.15,.25,.25,.20,.15,"200–2,000"]
+  ];
+  document.getElementById("weights").innerHTML = W.map(r => {
+    const ws = r.slice(1,6), mx = Math.max(...ws);
+    return `<tr${r[0]==="Blog article"?' class="hl"':""}><td>${r[0]}</td>${ws.map(w=>`<td class="w${w===mx?" top":""}" style="--a:${(w*0.55).toFixed(3)}"><span>${Math.round(w*100)}%</span></td>`).join("")}<td class="wc">${r[6]}</td></tr>`;
+  }).join("");
+
+  const bots = ["GPTBot","OAI-SearchBot","ChatGPT-User","ClaudeBot","Claude-Web","PerplexityBot","Google-Extended","GoogleOther","Bytespider","CCBot","Applebot-Extended","cohere-ai","Amazonbot","meta-externalagent"];
+  document.getElementById("crawlers").innerHTML = bots.map(b=>`<code>${b}</code>`).join("");
+}
+</script>
 </body>
 </html>
