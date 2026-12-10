@@ -2150,7 +2150,8 @@ Disallow: (empty \u2014 means allow all)`,
     const words = text.trim().split(/\s+/).filter((w) => w.length > 0);
     const first60Words = words.slice(0, 60).join(" ");
     const hasDefinition = hasDefinitionPattern(first60Words) || hasDefinitionPattern(text.slice(0, 300));
-    const hasTopic = title ? new RegExp(title.split(" ").slice(0, 3).join("|"), "i").test(text.slice(0, 200)) : false;
+    const titleWords = (title || "").split(/\s+/).filter((w) => w.length > 1).slice(0, 3).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const hasTopic = titleWords.length ? new RegExp(titleWords.join("|"), "i").test(text.slice(0, 200)) : false;
     let score = 50;
     if (hasDefinition) score += 35;
     if (hasTopic) score += 15;
@@ -4170,14 +4171,16 @@ ${(urlMismatch[0].values || []).map((v) => `- ${v}`).join("\n")}`,
           }
           let el = h1 ? h1.nextElementSibling : main.firstElementChild;
           while (el) {
-            const text = el.textContent.trim();
+            const text = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
             const tag = el.tagName.toUpperCase();
-            if (text.length > 20 && !["H1", "H2", "H3", "H4", "H5", "H6", "NAV", "HEADER", "FOOTER", "SCRIPT", "STYLE", "ASIDE", "FIGURE"].includes(tag) && !isBylineLike(el, text)) {
+            const linkText = [...el.querySelectorAll("a")].reduce((n, a) => n + a.textContent.trim().length, 0);
+            const prose = text.length >= 60 && text.split(" ").length >= 8 && linkText < text.length * 0.5;
+            if (prose && !["H1", "H2", "H3", "H4", "H5", "H6", "NAV", "HEADER", "FOOTER", "SCRIPT", "STYLE", "ASIDE", "FIGURE"].includes(tag) && !el.matches(SKIP) && !el.closest(SKIP) && !isBylineLike(el, text)) {
               return text.slice(0, 500);
             }
             el = el.nextElementSibling;
           }
-          return extractMainText().slice(0, 500);
+          return "";
         }
         function checkSemanticElements() {
           return {
