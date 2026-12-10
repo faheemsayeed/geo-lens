@@ -307,6 +307,20 @@
       scores.contact_page += 20;
       signals.push("Title contains contact keywords");
     }
+    const SERVICE_WORDS = /\b(repairs?|installations?|install|replacements?|maintenance|tune-?ups?|cleaning|removal|inspections?|services?|emergency|treatments?|implants?|whitening|braces|lawyers?|attorneys?|plumbers?|plumbing|electricians?|roofers?|roofing|contractors?|hvac|heating|cooling|dentists?|dentistry|orthodontics?|pest control|landscaping|movers?|locksmiths?)\b/i;
+    const h1Text = ((headings || []).find((h) => h.level === 1) || {}).text || "";
+    const telCount = (pageData.telLinks || []).length;
+    const phoneInTitle = /\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/.test(title || "");
+    const articleLikeTitle = /^(how|what|why|when|where|which|who|can|do|does|is|are|should|\d+\s)/i.test((h1Text || title || "").trim()) || /\?/.test(h1Text);
+    if (!homepagePath && !blogUrlMatch && !productUrlMatch && ogType !== "product" && !articleLikeTitle && !strongUrlType && (telCount > 0 || phoneInTitle) && (SERVICE_WORDS.test(titleLower) || SERVICE_WORDS.test(h1Text))) {
+      scores.service_page += 25;
+      signals.push("Service named in title/H1 with a click-to-call phone");
+      const lastSeg = pathLower.replace(/\/+$/, "").split("/").pop() || "";
+      if (SERVICE_WORDS.test(lastSeg.replace(/-/g, " "))) {
+        scores.service_page += 15;
+        signals.push("URL slug names a service");
+      }
+    }
     if (/\b(faq|frequently asked questions?)\b/i.test(titleLower)) {
       scores.faq_page += 20;
       signals.push("Title contains FAQ keywords");
