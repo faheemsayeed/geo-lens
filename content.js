@@ -5,10 +5,8 @@
 (function () {
   'use strict';
 
-  // Avoid double-injection
-  if (window.__geoLens_extracted) {
-    return window.__geoLens_extractedData;
-  }
+  // Always re-extract: a cached result goes stale on SPA route changes,
+  // lazy-loaded content, and Retry / page-type override re-runs.
 
   const MAX_CHARS = 50000;
 
@@ -50,8 +48,9 @@
       // Semantic HTML
       semanticElements: checkSemanticElements(),
 
-      // Images
+      // Images (first 50 analysed; total counted separately)
       images: extractImages(),
+      imageTotal: getMainContentEl().querySelectorAll('img').length,
 
       // Links
       internalLinks: extractInternalLinks(origin),
@@ -65,6 +64,9 @@
 
       // Meta crawler directives
       crawlerMeta: extractCrawlerMeta(),
+
+      // Document type (text/html for real pages; text/plain, application/json etc. otherwise)
+      contentType: document.contentType || '',
 
       // Timestamps
       extractedAt: new Date().toISOString(),
@@ -271,6 +273,7 @@
         }
       } catch (e) { /* skip */ }
     });
+    window.__geoLens_internalLinkTotal = links.length;
     return links.slice(0, 100);
   }
 
@@ -429,9 +432,7 @@
   // Compute word count from main text
   data.wordCount = data.mainText ? data.mainText.trim().split(/\s+/).filter(w => w.length > 0).length : 0;
 
-  // Cache result to avoid re-extraction on re-injection
-  window.__geoLens_extracted = true;
-  window.__geoLens_extractedData = data;
+  data.internalLinkTotal = window.__geoLens_internalLinkTotal || data.internalLinks.length;
 
   return data;
 })();

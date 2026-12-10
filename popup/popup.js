@@ -77,12 +77,10 @@ async function runAudit() {
     return;
   }
 
-  // Check for restricted pages
-  if (tab.url.startsWith('chrome://') || tab.url.startsWith('chrome-extension://') ||
-      tab.url.startsWith('edge://') || tab.url.startsWith('about:') ||
-      tab.url.startsWith('data:') || tab.url.startsWith('file://')) {
-    showError('Cannot audit this page',
-      'GEO Lens cannot analyze browser internal pages, extension pages, or local files.\n\nNavigate to a real website and try again.');
+  // Check for pages Chrome does not let extensions read
+  const restriction = getRestrictedReason(tab.url);
+  if (restriction) {
+    showError('Cannot audit this page', restriction);
     return;
   }
 
@@ -99,7 +97,13 @@ async function runAudit() {
     });
     pageData = result;
   } catch (e) {
-    showError('Content script failed', `Could not extract page data: ${e.message}`);
+    showError('Cannot audit this page', friendlyInjectionError(e.message, tab.url));
+    return;
+  }
+
+  if (pageData && pageData.contentType && !/html|xml/i.test(pageData.contentType)) {
+    showError('Not a web page',
+      `This tab shows a ${pageData.contentType} file, not an HTML page. GEO Lens audits HTML pages.\n\nOpen a regular web page and try again.`);
     return;
   }
 
@@ -116,7 +120,9 @@ async function runAudit() {
   try {
     const response = await chrome.runtime.sendMessage({
       action: 'fetchSiteFiles',
-      origin: pageData.origin
+      origin: pageData.origin,
+      pageUrl: pageData.url.split('#')[0],
+      canonicalUrl: pageData.canonicalUrl || pageData.url.split(/[?#]/)[0]
     });
     if (response && response.success) {
       fetchResults = response.data;
@@ -169,6 +175,52 @@ async function runAudit() {
     console.error('[GEO Lens] Analysis error:', e);
     showError('Analysis error', `An error occurred during analysis: ${e.message}`);
   }
+}
+
+
+// ── Restricted / unreadable pages ──────────────────────────────────────────────
+const NAVIGATE_MSG = '\n\nNavigate to a regular website and try again.';
+
+function getRestrictedReason(url) {
+  let u;
+  try { u = new URL(url); } catch (e) { return 'This tab has no readable URL.' + NAVIGATE_MSG; }
+  const scheme = u.protocol;
+  if (['http:', 'https:'].includes(scheme)) {
+    const host = u.hostname;
+    if (host === 'chromewebstore.google.com' ||
+        (host === 'chrome.google.com' && u.pathname.startsWith('/webstore')) ||
+        host === 'microsoftedge.microsoft.com') {
+      return 'Browsers do not allow extensions to read extension store pages.' + NAVIGATE_MSG;
+    }
+    if (/\.pdf$/i.test(u.pathname)) {
+      return 'This tab shows a PDF. GEO Lens audits HTML pages, and Chrome does not let extensions read its PDF viewer.' + NAVIGATE_MSG;
+    }
+    return null;
+  }
+  if (scheme === 'file:') {
+    return 'GEO Lens audits live web pages, not local files. AI crawlers can only see what is published on the web.' + NAVIGATE_MSG;
+  }
+  if (scheme === 'view-source:') {
+    return 'This is a view-source tab. Open the page itself and run GEO Lens there.';
+  }
+  return 'GEO Lens cannot analyze browser pages, extension pages, or other internal pages.' + NAVIGATE_MSG;
+}
+
+function friendlyInjectionError(message, url) {
+  const m = String(message || '');
+  if (/error page/i.test(m)) {
+    return 'This tab is showing a browser error page (the site did not load). Reload the page and try again once it loads.';
+  }
+  if (/extensions gallery|cannot be scripted/i.test(m)) {
+    return 'Browsers do not allow extensions to read this page.' + NAVIGATE_MSG;
+  }
+  if (/permission|Cannot access/i.test(m)) {
+    return 'Chrome blocked access to this page. Click the GEO Lens icon again while this tab is active. Some pages (browser pages, other extensions, PDFs) cannot be read by any extension.';
+  }
+  if (/No tab with id|tab was closed/i.test(m)) {
+    return 'The tab was closed or changed while the audit was starting. Try again.';
+  }
+  return 'GEO Lens could not read this page. Reload it and try again.\n\nDetails: ' + m;
 }
 
 // ── Rendering ──────────────────────────────────────────────────────────────────
@@ -410,28 +462,36 @@ function renderCrawlersTab(crawlerResults) {
   // Sitemap card
   const sitemapCard = document.getElementById('sitemap-card');
   if (sitemap.found) {
+    const inc = sitemap.currentPageIncluded;
+    const incLabel = inc === true ? '✓ Yes' : inc === false ? '⚠ Not listed' : '? Could not verify';
+    const incColor = inc === true ? 'var(--score-good)' : inc === false ? 'var(--score-warning)' : 'var(--text-secondary, #9ca3af)';
+    let detail = '';
+    if (!sitemap.readable) {
+      detail = '<div style="margin-top:4px">Declared in robots.txt but the browser could not read it (often hosted on another domain).</div>';
+    } else {
+      detail = `<div style="margin-top:4px">URLs checked: ${(sitemap.urlCount || 0).toLocaleString()}${sitemap.isSitemapIndex
+        ? ` · sitemap index (${sitemap.childSitemapsChecked || 0} of ${sitemap.childSitemaps || 0} child sitemaps read)` : ''}</div>`;
+    }
     sitemapCard.innerHTML = `
       <div class="info-card">
         <div class="info-card-header">
-          <span class="info-card-title">sitemap.xml</span>
+          <span class="info-card-title">XML sitemap</span>
           <span class="status-pill found">✓ Found</span>
         </div>
         <div class="info-card-body">
           <div class="info-card-url">${escHtml(sitemap.url || '')}</div>
-          <div style="margin-top:4px">URLs indexed: ${sitemap.urlCount || 0}${sitemap.isSitemapIndex ? ' (sitemap index)' : ''}</div>
-          <div>Current page in sitemap: <strong style="color:${sitemap.currentPageIncluded ? 'var(--score-good)' : 'var(--score-warning)'}">
-            ${sitemap.currentPageIncluded ? '✓ Yes' : '⚠ Not detected'}
-          </strong></div>
+          ${detail}
+          <div>Current page in sitemap: <strong style="color:${incColor}">${incLabel}</strong></div>
         </div>
       </div>`;
   } else {
     sitemapCard.innerHTML = `
       <div class="info-card">
         <div class="info-card-header">
-          <span class="info-card-title">sitemap.xml</span>
+          <span class="info-card-title">XML sitemap</span>
           <span class="status-pill not-found">✗ Not found</span>
         </div>
-        <div class="info-card-body">No sitemap.xml found at /sitemap.xml.</div>
+        <div class="info-card-body">No sitemap found in robots.txt, at /sitemap.xml, or at /sitemap_index.xml.</div>
       </div>`;
   }
 }
@@ -616,13 +676,13 @@ function renderContentTab(contentResults) {
     </div>
     <div class="content-metric">
       <div class="content-metric-label">Images</div>
-      <div class="content-metric-value">${contentResults.images.total}</div>
-      <div class="content-metric-sub">Alt text: ${contentResults.images.withAlt}/${contentResults.images.total}</div>
+      <div class="content-metric-value">${(pageData.imageTotal ?? contentResults.images.total).toLocaleString()}</div>
+      <div class="content-metric-sub">Alt text: ${contentResults.images.withAlt}/${contentResults.images.total}${(pageData.imageTotal ?? 0) > contentResults.images.total ? ' (first ' + contentResults.images.total + ' checked)' : ''}</div>
     </div>
     <div class="content-metric">
       <div class="content-metric-label">Internal Links</div>
-      <div class="content-metric-value" style="color:${getScoreColor(contentResults.internalLinks.score)}">${contentResults.internalLinks.count}</div>
-      <div class="content-metric-sub">Descriptive: ${contentResults.internalLinks.descriptiveAnchors}</div>
+      <div class="content-metric-value" style="color:${getScoreColor(contentResults.internalLinks.score)}">${(Math.max(pageData.internalLinkTotal ?? 0, contentResults.internalLinks.count)).toLocaleString()}</div>
+      <div class="content-metric-sub">Descriptive: ${contentResults.internalLinks.descriptiveAnchors}${(pageData.internalLinkTotal ?? 0) > contentResults.internalLinks.count ? ' of first ' + contentResults.internalLinks.count : ''}</div>
     </div>
     <div class="content-metric">
       <div class="content-metric-label">Semantic HTML</div>

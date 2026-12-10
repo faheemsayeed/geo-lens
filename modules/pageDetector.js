@@ -219,11 +219,24 @@ export function detectPageType(pageData) {
 
   // FIX 3 — FAQPage and QAPage schema are "strong" FAQ signals that also
   // unlock the full weak-signal contribution in the FAQ consolidation section below.
+  // FAQPage schema on a long page with no FAQ URL/title is almost always an
+  // FAQ *section* on a landing, product or service page (e.g. a pricing or
+  // feature page ending in "Frequently asked questions"). Count it as a weak
+  // signal there so it cannot dominate classification on its own.
   let hasStrongFaqSchema = false;
+  let faqSectionOnly = false;
   if (schemaTypes.includes('FAQPage')) {
-    scores.faq_page += 30;
-    hasStrongFaqSchema = true;
-    signals.push('FAQPage schema detected');
+    const faqUrlOrTitle = /\/(faq|faqs|frequently-asked|questions?)\b/i.test(pathLower) ||
+      /\b(faq|frequently asked questions?)\b/i.test(titleLower);
+    if (faqUrlOrTitle || (wordCount || 0) <= 1200) {
+      scores.faq_page += 30;
+      hasStrongFaqSchema = true;
+      signals.push('FAQPage schema detected');
+    } else {
+      scores.faq_page += 12;
+      faqSectionOnly = true;
+      signals.push('FAQPage schema on a long page (treated as an FAQ section)');
+    }
   }
   if (schemaTypes.includes('QAPage')) {
     scores.faq_page += 25;
@@ -381,6 +394,12 @@ export function detectPageType(pageData) {
   }
 
   if (homepagePath && !strongFaqFired) {
+    weakFaqScore = Math.min(weakFaqScore, 10);
+  }
+
+  // An FAQ section on a long landing/product page: its question headings and
+  // accordions are already explained by the section, so cap their weight.
+  if (faqSectionOnly && !strongFaqFired) {
     weakFaqScore = Math.min(weakFaqScore, 10);
   }
 

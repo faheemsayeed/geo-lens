@@ -138,7 +138,10 @@ export function analyzeSchema(pageData, pageType) {
 
   // ── Legacy helpers (unchanged external API) ────────────────────────────────
   const foundTypes = new Set(blocks.filter(b => !b.type.startsWith('__')).map(b => b.type));
-  const missing    = detectMissingSchemas(foundTypes, blocks, pageType, pageData);
+  // Types nested inside other entities (e.g. BlogPosting.author → Person,
+  // Article.publisher → Organization) satisfy "missing schema" checks too.
+  const presentTypes = new Set([...foundTypes, ...collectNestedJsonLdTypes(pageData.jsonLdBlocks)]);
+  const missing    = detectMissingSchemas(presentTypes, blocks, pageType, pageData);
   const speakable  = checkSpeakable(foundTypes, pageType, pageData);
   const duplicates = findDuplicates(blocks);
   const score      = calculateSchemaScore(
@@ -644,6 +647,27 @@ function checkPlausibility(blocks) {
   });
 
   return issues;
+}
+
+// ─── Nested type collection ───────────────────────────────────────────────────
+
+function collectNestedJsonLdTypes(jsonLdBlocks) {
+  const types = new Set();
+  const seen = new WeakSet();
+  let budget = 20000; // node visit cap for very large graphs
+  const walk = node => {
+    if (!node || typeof node !== 'object' || budget-- <= 0 || seen.has(node)) return;
+    seen.add(node);
+    if (Array.isArray(node)) { node.forEach(walk); return; }
+    const t = node['@type'];
+    if (typeof t === 'string') types.add(t.replace(/^(https?:\/\/)?schema\.org\//, ''));
+    else if (Array.isArray(t)) t.forEach(x => typeof x === 'string' && types.add(x.replace(/^(https?:\/\/)?schema\.org\//, '')));
+    for (const [k, v] of Object.entries(node)) {
+      if (k !== '@context' && v && typeof v === 'object') walk(v);
+    }
+  };
+  (jsonLdBlocks || []).forEach(walk);
+  return types;
 }
 
 // ─── Legacy helpers (unchanged external contracts) ────────────────────────────

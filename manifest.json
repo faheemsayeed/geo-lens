@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "GEO Lens — AI Search Visibility Checker",
   "version": "1.0.0",
-  "description": "One-click GEO/AEO audit for AI search engines. Check if your page is optimized for ChatGPT, Perplexity, Gemini, Claude & Google AI Overviews. Page-type aware scoring, schema validation, and actionable fixes.",
+  "description": "Check if AI search (ChatGPT, Perplexity, Google AI Overviews) can cite your page. Page-type-aware GEO audit with fixes.",
   "icons": {
     "16": "icons/icon-16.png",
     "48": "icons/icon-48.png",

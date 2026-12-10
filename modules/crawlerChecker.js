@@ -84,7 +84,7 @@ export function checkCrawlers(pageData, fetchResults) {
   const sitemapResult = analyzeSitemap(sitemap, pageData.origin, url);
 
   // Sitemap URL from robots.txt
-  if (parsedRobots && parsedRobots.sitemaps && parsedRobots.sitemaps.length > 0 && !sitemapResult.found) {
+  if (parsedRobots && parsedRobots.sitemaps && parsedRobots.sitemaps.length > 0) {
     sitemapResult.robotsTxtSitemapUrls = parsedRobots.sitemaps.map(s => s.url);
   }
 
@@ -117,7 +117,7 @@ export function checkCrawlers(pageData, fetchResults) {
   // No sitemap = minor penalty
   if (!sitemapResult.found) score -= 5;
   // Current page not in sitemap
-  if (sitemapResult.found && !sitemapResult.currentPageIncluded) score -= 5;
+  if (sitemapResult.found && sitemapResult.currentPageIncluded === false) score -= 5;
 
   score = Math.max(0, Math.min(100, Math.round(score)));
 
@@ -255,28 +255,18 @@ function validateLlmsTxt(parsed) {
  * Analyze sitemap.xml fetch results.
  */
 function analyzeSitemap(sitemap, origin, pageUrl) {
-  if (!sitemap || !sitemap.ok || !sitemap.text) {
-    return {
-      found: false,
-      url: null,
-      isSitemapIndex: false,
-      urlCount: 0,
-      currentPageIncluded: false,
-      error: sitemap?.error || null
-    };
+  // background.js does discovery (robots.txt Sitemap: lines, /sitemap.xml,
+  // /sitemap_index.xml, child sitemaps of an index) and returns the result.
+  if (sitemap && typeof sitemap.found === 'boolean') {
+    return { ...sitemap };
   }
-
-  const parsed = parseSitemapXml(sitemap.text);
-  const normalizedPage = normalizeUrl(pageUrl);
-
-  const currentPageIncluded = parsed.urls.some(u => normalizeUrl(u) === normalizedPage);
-
   return {
-    found: true,
-    url: sitemap.url || `${origin}/sitemap.xml`,
-    isSitemapIndex: parsed.isSitemapIndex,
-    urlCount: parsed.urls.length,
-    currentPageIncluded,
-    error: null
+    found: false,
+    url: null,
+    readable: false,
+    isSitemapIndex: false,
+    urlCount: 0,
+    currentPageIncluded: null,
+    error: sitemap?.error || null
   };
 }

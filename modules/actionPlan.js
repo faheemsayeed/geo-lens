@@ -168,7 +168,7 @@ function collectCrawlerRecs(crawlerResults, recs) {
         priority: 'high',
         category: 'crawler',
         title: 'Create an XML sitemap',
-        description: 'No sitemap.xml was found. A sitemap helps AI crawlers and search engines discover all your pages efficiently.',
+        description: 'No XML sitemap was found (checked robots.txt, /sitemap.xml and /sitemap_index.xml). A sitemap helps AI crawlers and search engines discover all your pages efficiently.',
         fix: 'Generate an XML sitemap and submit it at /sitemap.xml. Add a reference in robots.txt:\n\nSitemap: https://yoursite.com/sitemap.xml',
         estimatedImpact: 8,
         effort: 'medium',
@@ -176,13 +176,13 @@ function collectCrawlerRecs(crawlerResults, recs) {
         scope: 'site',
         siteResource: '/sitemap.xml'
       });
-    } else if (!crawlerResults.sitemap.currentPageIncluded) {
+    } else if (crawlerResults.sitemap.currentPageIncluded === false) {
       recs.push({
         priority: 'quick_win',
         category: 'crawler',
         title: 'Add current page URL to your XML sitemap',
-        description: 'Your sitemap was found but the current page URL was not detected in it. This page may not be crawled efficiently by AI search engines.',
-        fix: 'Add this page\'s canonical URL to your sitemap.xml file.',
+        description: 'Your sitemap was found and fully checked, but neither this URL nor its canonical URL is listed in it. This page may not be crawled efficiently by AI search engines.',
+        fix: 'Add this page\'s canonical URL to your XML sitemap.',
         estimatedImpact: 4,
         effort: 'low',
         pageTypes: ['all'],
