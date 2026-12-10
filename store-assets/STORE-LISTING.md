@@ -49,7 +49,10 @@ Audits the current web page for visibility in AI search engines and shows a scor
 
 Tick all three certifications (no selling, no unrelated use, no creditworthiness use).
 
-**Privacy policy URL:** the hosted copy of docs/privacy.html
+**Privacy policy URL:** https://faheemsayeed.github.io/geo-lens/privacy.html
+
+**Homepage URL** (Store listing → Additional fields): https://faheemsayeed.github.io/geo-lens/
+**Support URL:** https://github.com/faheemsayeed/geo-lens/issues
 
 ## Package
 

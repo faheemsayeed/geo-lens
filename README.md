@@ -42,7 +42,7 @@ utils/               constants (crawler list, weights, schema maps), helpers, sc
 
 ## Privacy
 
-See [docs/privacy.html](docs/privacy.html). Nothing leaves the browser.
+See the [privacy policy](https://faheemsayeed.github.io/geo-lens/privacy.html). Nothing leaves the browser.
 
 ## Release
 
