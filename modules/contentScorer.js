@@ -143,7 +143,8 @@ function analyzeDirectAnswer(firstParagraph, title) {
 
 function hasDefinitionPattern(text) {
   if (!text) return false;
-  return /\b\w[\w\s]*?\s+is\s+(a|an|the)\s+\w+/i.test(text) ||
+  // Subject may contain parentheses/quotes: "SEO (Search Engine Optimization) is the process…"
+  return /[\w)\]"'’]\s+(is|are)\s+(a|an|the|one of)\s+\w+/i.test(text) ||
     /\brefers to\b/i.test(text) ||
     /\bis defined as\b/i.test(text) ||
     /\bmeans\b/i.test(text) ||

@@ -6,7 +6,7 @@ import {
   SCHEMA_REQUIREMENTS, VALID_SCHEMA_TYPES,
   RICH_RESULT_PROPERTIES, SCHEMA_APPROPRIATENESS,
   ID_REFERENCE_PROPERTIES, CDN_DOMAIN_ALLOWLIST, PROPERTY_ALIASES,
-  SCHEMA_SUBTYPES
+  SCHEMA_SUBTYPES, SCHEMA_TYPE_ALIASES
 } from '../utils/constants.js';
 
 // ─── Subtype-aware schema presence helpers ────────────────────────────────────
@@ -52,17 +52,33 @@ export function analyzeSchema(pageData, pageType) {
       const items = block['@graph'] ? block['@graph'] : [block];
       items.forEach(item => {
         if (!item || typeof item !== 'object') return;
-        normalizeTypes(item['@type']).forEach(type => {
+        normalizeTypes(item['@type']).forEach(originalType => {
+          const type      = canonicalType(originalType);
           const severity  = determineSeverity(type, item, pageType);
           const placement = checkPlacement(type, pageType, blocks);
-          blocks.push(makeBlock(type, 'json-ld', item, severity, placement));
+          const built = makeBlock(type, 'json-ld', item, severity, placement);
+          if (originalType !== type) built.originalType = originalType;
+          blocks.push(built);
 
           // ProductGroup: hoist hasVariant children as Product blocks so that
           // each variant is individually audited for rich-result completeness.
           // Parent reference is preserved via `parentType` for rec consolidation.
           if (type === 'ProductGroup' && Array.isArray(item.hasVariant)) {
-            item.hasVariant.forEach(variant => {
-              if (!variant || typeof variant !== 'object') return;
+            // Variants given only as a url/@id are references to variant pages
+            // (Google's documented pattern for variants on separate URLs), not
+            // entities to validate here. Audit at most 10 full variants so a
+            // 200-size Shopify product doesn't produce 200 rows.
+            const REF_KEYS = new Set(['@type', '@id', 'url', 'sameAs', 'name']);
+            const fullVariants = item.hasVariant.filter(v =>
+              v && typeof v === 'object' && Object.keys(v).some(k => !REF_KEYS.has(k)));
+            // Variants inherit shared properties from the group (Google's
+            // ProductGroup model), so validate each one with those merged in.
+            const INHERITED = ['description', 'brand', 'image', 'aggregateRating', 'review', 'url', 'manufacturer'];
+            const inherited = {};
+            INHERITED.forEach(k => { if (item[k] !== undefined) inherited[k] = item[k]; });
+            fullVariants.slice(0, 10).forEach(rawVariant => {
+              if (!rawVariant || typeof rawVariant !== 'object') return;
+              const variant = { ...inherited, ...rawVariant };
               const variantTypes = normalizeTypes(variant['@type']);
               // Default to 'Product' if the variant omits @type (common shorthand)
               const resolvedTypes = variantTypes.length > 0 ? variantTypes : ['Product'];
@@ -315,7 +331,9 @@ function checkGraphIntegrity(jsonLdBlocks) {
     const id = obj['@id'];
     // A bare reference such as {"@id": "#org"} points at a node; it does not
     // declare one. Only nodes with other properties count as declarations.
-    const isReferenceOnly = Object.keys(obj).every(k => k === '@id');
+    // Yoast-style references also carry a name: {"name": "Jane", "@id": "#person"}.
+    // A node without @type is treated as a reference.
+    const isReferenceOnly = !obj['@type'] || Object.keys(obj).every(k => k === '@id');
     if (typeof id === 'string' && id && !isReferenceOnly) {
       if (seenIds.has(id) && !dupIds.has(id)) {
         dupIds.add(id);
@@ -447,7 +465,19 @@ function checkConsistency(blocks, pageData) {
   });
 
   // ── Phone country code check ───────────────────────────────────────────────
-  if (phones.length >= 2) {
+  // Companies with offices in several countries legitimately list several
+  // country codes; only check when the markup describes one country (or none).
+  const countries = new Set();
+  const collectCountries = o => {
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o)) { o.forEach(collectCountries); return; }
+    const c = o.addressCountry;
+    if (typeof c === 'string') countries.add(c.trim().toUpperCase());
+    else if (c && typeof c.name === 'string') countries.add(c.name.trim().toUpperCase());
+    Object.values(o).forEach(v => { if (v && typeof v === 'object') collectCountries(v); });
+  };
+  blocks.forEach(b => collectCountries(b.raw));
+  if (phones.length >= 2 && countries.size <= 1) {
     const withCodes = phones
       .map(p => ({ ...p, code: extractCountryCode(p.value) }))
       .filter(p => p.code !== null);
@@ -467,7 +497,7 @@ function checkConsistency(blocks, pageData) {
   // ── URL domain check ───────────────────────────────────────────────────────
   if (urls.length >= 2) {
     const withDomains = urls.map(u => {
-      try   { return { ...u, domain: new URL(u.value).hostname }; }
+      try   { return { ...u, domain: new URL(u.value).hostname.replace(/^www\./, '') }; }
       catch { return null; }
     }).filter(Boolean);
 
@@ -500,9 +530,10 @@ function checkConsistency(blocks, pageData) {
   // CollectionPage) because those types' url has clear page-identity semantics.
   const pageUrl = pageData?.url;
   if (pageUrl) {
+    // Relative URLs ("/collections/mens", common on Shopify) resolve against the page.
     const normalize = u => {
       try {
-        const p = new URL(u);
+        const p = new URL(u, pageUrl);
         const host = p.hostname.replace(/^www\./, '');
         const path = p.pathname.replace(/\/$/, '') || '/';
         return host + path;
@@ -517,7 +548,9 @@ function checkConsistency(blocks, pageData) {
       const schemaUrl = block.raw?.url;
       if (!schemaUrl || typeof schemaUrl !== 'string') return;
 
-      if (normalize(schemaUrl) !== normPage) {
+      const normSchema = normalize(schemaUrl);
+      const normCanonical = pageData.canonicalUrl ? normalize(pageData.canonicalUrl) : null;
+      if (normSchema !== normPage && normSchema !== normCanonical) {
         const issue = {
           type:       'schema_url_mismatch',
           schemaType: block.type,
@@ -538,11 +571,18 @@ function checkConsistency(blocks, pageData) {
 }
 
 /** Extract the numeric international dialling code from a phone string, or null. */
+// Two-digit ITU calling codes; 1 and 7 are single-digit; everything else is three digits.
+const TWO_DIGIT_CODES = new Set(['20','27','30','31','32','33','34','36','39','40','41','43','44','45','46','47','48','49',
+  '51','52','53','54','55','56','57','58','60','61','62','63','64','65','66','81','82','84','86','90','91','92','93','94','95','98']);
+
 function extractCountryCode(phone) {
-  const cleaned = phone.replace(/[\s\-().]/g, '');
+  const cleaned = phone.replace(/[\s\-().\/]/g, '').replace(/^00/, '+');
   if (!cleaned.startsWith('+')) return null;
-  const m = cleaned.match(/^\+(\d{1,3})/);
-  return m ? m[1] : null;
+  const digits = cleaned.slice(1);
+  if (!/^\d{4,}/.test(digits)) return null;
+  if (digits[0] === '1' || digits[0] === '7') return digits[0];
+  if (TWO_DIGIT_CODES.has(digits.slice(0, 2))) return digits.slice(0, 2);
+  return digits.slice(0, 3);
 }
 
 // ─── Layer 5: Data plausibility ────────────────────────────────────────────────
@@ -663,8 +703,7 @@ function collectNestedJsonLdTypes(jsonLdBlocks) {
     seen.add(node);
     if (Array.isArray(node)) { node.forEach(walk); return; }
     const t = node['@type'];
-    if (typeof t === 'string') types.add(t.replace(/^(https?:\/\/)?schema\.org\//, ''));
-    else if (Array.isArray(t)) t.forEach(x => typeof x === 'string' && types.add(x.replace(/^(https?:\/\/)?schema\.org\//, '')));
+    normalizeTypes(t).forEach(x => { types.add(x); types.add(canonicalType(x)); });
     for (const [k, v] of Object.entries(node)) {
       if (k !== '@context' && v && typeof v === 'object') walk(v);
     }
@@ -909,7 +948,14 @@ function makeErrorBlock(format, raw, errMsg) {
 
 function normalizeTypes(type) {
   if (!type) return [];
-  return Array.isArray(type) ? type : [type];
+  return (Array.isArray(type) ? type : [type])
+    .filter(t => typeof t === 'string')
+    .map(t => t.replace(/^(https?:\/\/)?schema\.org\//i, ''));
+}
+
+/** Validation type for a schema type (rare subtypes validated as their parent). */
+function canonicalType(type) {
+  return SCHEMA_TYPE_ALIASES[type] || type;
 }
 
 function extractSchemaTypeFromUrl(typeUrl) {

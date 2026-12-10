@@ -410,7 +410,9 @@ export const SCHEMA_SUBTYPES = {
   Article: [
     'NewsArticle', 'BlogPosting', 'ScholarlyArticle', 'TechArticle',
     'Report', 'SatiricalArticle', 'AdvertiserContentArticle',
-    'SocialMediaPosting', 'LiveBlogPosting'
+    'SocialMediaPosting', 'LiveBlogPosting', 'DiscussionForumPosting',
+    'AnalysisNewsArticle', 'AskPublicNewsArticle', 'BackgroundNewsArticle',
+    'OpinionNewsArticle', 'ReportageNewsArticle', 'ReviewNewsArticle', 'APIReference'
   ],
   Product: [
     'IndividualProduct', 'ProductModel', 'ProductCollection', 'ProductGroup',
@@ -432,4 +434,16 @@ export const SCHEMA_SUBTYPES = {
     'ShoppingCenter', 'SportsActivityLocation', 'Store',
     'TelevisionStation', 'TouristInformationCenter', 'TravelAgency'
   ]
+};
+
+/**
+ * Specific schema.org subtypes validated as their common parent. The original
+ * type is kept for display (block.originalType).
+ */
+export const SCHEMA_TYPE_ALIASES = {
+  AnalysisNewsArticle: 'NewsArticle', AskPublicNewsArticle: 'NewsArticle',
+  BackgroundNewsArticle: 'NewsArticle', OpinionNewsArticle: 'NewsArticle',
+  ReportageNewsArticle: 'NewsArticle', ReviewNewsArticle: 'NewsArticle',
+  LiveBlogPosting: 'BlogPosting', APIReference: 'TechArticle',
+  SatiricalArticle: 'Article', AdvertiserContentArticle: 'Article', Report: 'Article'
 };

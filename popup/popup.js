@@ -107,6 +107,12 @@ async function runAudit() {
     return;
   }
 
+  if (pageData && looksLikeNotFound(pageData)) {
+    showError('This looks like a "page not found" page',
+      'The tab shows an error page (404 / not found), so an audit would score the error page, not your content.\n\nOpen a live page and try again.');
+    return;
+  }
+
   if (!pageData) {
     showError('Extraction failed', 'Could not read page content. The page may still be loading — try again.');
     return;
@@ -204,6 +210,13 @@ function getRestrictedReason(url) {
     return 'This is a view-source tab. Open the page itself and run GEO Lens there.';
   }
   return 'GEO Lens cannot analyze browser pages, extension pages, or other internal pages.' + NAVIGATE_MSG;
+}
+
+function looksLikeNotFound(pd) {
+  if ((pd.wordCount || 0) > 250) return false;
+  const h1 = ((pd.headings || []).find(h => h.level === 1) || {}).text || '';
+  const text = `${pd.title || ''} ${h1} ${(pd.mainText || '').slice(0, 300)}`;
+  return /\b404\b|page (was )?not found|page (you|you're) (were )?looking for|could not be found|doesn['’]t exist/i.test(text);
 }
 
 function friendlyInjectionError(message, url) {
@@ -547,7 +560,7 @@ function renderSchemaTab(schemaResults, pageData) {
       return `
         <div class="schema-item" data-idx="${i}">
           <div class="schema-item-header">
-            <span class="schema-type-badge">${escHtml(s.type)}</span>
+            <span class="schema-type-badge" title="${escAttr(s.originalType ? s.originalType + ' (checked as ' + s.type + ')' : s.type)}">${escHtml(s.originalType || s.type)}</span>
             <span class="schema-format">${escHtml(s.format)}</span>
             <span class="${statusCls}">${statusLabel}</span>
             ${placementChip}

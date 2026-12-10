@@ -201,7 +201,9 @@ export function detectPageType(pageData) {
 
   const schemaTypes = getAllSchemaTypes(jsonLdBlocks || []);
 
-  const articleTypes = ['Article', 'BlogPosting', 'NewsArticle', 'TechArticle', 'ScholarlyArticle'];
+  const articleTypes = ['Article', 'BlogPosting', 'NewsArticle', 'TechArticle', 'ScholarlyArticle',
+    'AnalysisNewsArticle', 'AskPublicNewsArticle', 'BackgroundNewsArticle', 'OpinionNewsArticle',
+    'ReportageNewsArticle', 'ReviewNewsArticle', 'LiveBlogPosting', 'Report', 'SatiricalArticle'];
   if (schemaTypes.some(t => articleTypes.includes(t))) {
     scores.blog_article += 30;
     signals.push('Article/BlogPosting schema detected');
@@ -319,6 +321,19 @@ export function detectPageType(pageData) {
 
     // FAQ weak signals (<details> elements and question-style headings) are now
     // handled in the consolidated FAQ section below, with strong-signal gating.
+  }
+
+  // ─── Headline-list signal ──────────────────────────────────────────────────
+  // News section fronts, blog indexes and category pages are lists of linked
+  // headlines. Many linked H2–H4s (and no Article schema) means a listing,
+  // even when the page wraps everything in a single <article> element.
+  const subHeadings = (headings || []).filter(h => h.level >= 2 && h.level <= 4);
+  const linkedHeadings = subHeadings.filter(h => h.linked).length;
+  const hasArticleSchema = schemaTypes.some(t => articleTypes.includes(t));
+  if (!homepagePath && !hasArticleSchema && linkedHeadings >= 8 &&
+      linkedHeadings / Math.max(subHeadings.length, 1) >= 0.4) {
+    scores.category_listing += 40;
+    signals.push(`${linkedHeadings} of ${subHeadings.length} subheadings are links (headline list pattern)`);
   }
 
   // ─── Content Signals ───────────────────────────────────────────────────────

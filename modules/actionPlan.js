@@ -257,8 +257,11 @@ function collectSchemaRecs(schemaResults, recs, pageData, pageType) {
   });
 
   // ── Invalid schemas (structural errors) ───────────────────────────────────
+  // Schema on the wrong page type gets a "remove misplaced schema" rec instead;
+  // telling the user to fix errors in markup they should delete is noise.
   const invalidBlocks = blocks.filter(s =>
-    s.status === 'invalid' && !s.type.startsWith('__') && s.errors?.length > 0
+    s.status === 'invalid' && !s.type.startsWith('__') && s.errors?.length > 0 &&
+    s.placement !== 'inappropriate'
   );
   invalidBlocks.forEach(schema => {
     recs.push({

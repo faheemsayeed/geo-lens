@@ -179,7 +179,8 @@
     return Array.from(headings).map(h => ({
       level: parseInt(h.tagName[1]),
       text: h.textContent.trim().slice(0, 200),
-      tag: h.tagName.toLowerCase()
+      tag: h.tagName.toLowerCase(),
+      linked: !!(h.querySelector('a[href]') || h.closest('a[href]'))
     }));
   }
 
@@ -196,8 +197,19 @@
   function extractFirstParagraph() {
     const main = getMainContentEl();
     const h1 = main.querySelector('h1') || document.querySelector('h1');
+    const SKIP = 'nav, header, footer, aside, form, figure, figcaption, button, label, [role="navigation"], [role="banner"], [role="note"], [role="alert"], [aria-hidden="true"], [class*="notecard"], [class*="baseline"], [class*="banner"], [class*="notice"], [class*="cookie"], [class*="newsletter"], [class*="subscribe"]';
+    // First real paragraph after the H1 in document order (handles H1s nested in
+    // wrappers, where nextElementSibling finds nothing useful).
+    const paras = [...main.querySelectorAll('p'), ...(main !== document.body ? document.querySelectorAll('body p') : [])];
+    for (const p of paras) {
+      if (h1 && !(h1.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+      if (p.closest(SKIP)) continue;
+      const text = p.textContent.replace(/\s+/g, ' ').trim();
+      if (text.length < 60 || isBylineLike(p, text)) continue;
+      return text.slice(0, 500);
+    }
+    // Fallback: original sibling walk (pages without <p> tags)
     let el = h1 ? h1.nextElementSibling : main.firstElementChild;
-
     while (el) {
       const text = el.textContent.trim();
       const tag = el.tagName.toUpperCase();
@@ -207,9 +219,7 @@
       }
       el = el.nextElementSibling;
     }
-
-    const mainText = extractMainText();
-    return mainText.slice(0, 500);
+    return extractMainText().slice(0, 500);
   }
 
   function checkSemanticElements() {
