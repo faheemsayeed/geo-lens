@@ -369,7 +369,7 @@ footer a{color:var(--mute)}
       <div class="node"><h3>The extension popup</h3><p>All analysis runs here, in the browser. Results exist in memory and are discarded when the popup closes, unless the user exports them.</p></div>
       <div class="arrow" aria-hidden="true"><svg viewBox="0 0 40 14"><path d="M0 7h36M30 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
       <div>
-        <div class="node"><h3>Requests to the audited site only</h3><p>Public files on the same origin, with timeouts and size caps:</p><ul><li><code>/robots.txt</code></li><li><code>/llms.txt</code>, <code>/.well-known/llms.txt</code>, <code>/llms-full.txt</code></li><li>sitemaps declared in robots.txt, <code>/sitemap.xml</code>, <code>/sitemap_index.xml</code></li></ul></div>
+        <div class="node"><h3>Requests to the audited site only</h3><p>Public files on the same origin, with timeouts and size caps:</p><ul><li><code>/robots.txt</code></li><li><code>/llms.txt</code>, <code>/.well-known/llms.txt</code>, <code>/llms-full.txt</code></li><li>sitemaps declared in robots.txt, <code>/sitemap.xml</code>, <code>/sitemap_index.xml</code>, and the same two files under the page's first path folder (for installs such as <code>/blog/</code>)</li></ul></div>
         <div class="node off"><h3>No GEO Lens server</h3><p>There is no backend, account, analytics, telemetry or remote code. Nothing is sent to the developer.</p></div>
       </div>
     </div>
