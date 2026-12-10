@@ -313,7 +313,10 @@ function checkGraphIntegrity(jsonLdBlocks) {
     if (Array.isArray(obj)) { obj.forEach(walk); return; }
 
     const id = obj['@id'];
-    if (typeof id === 'string' && id) {
+    // A bare reference such as {"@id": "#org"} points at a node; it does not
+    // declare one. Only nodes with other properties count as declarations.
+    const isReferenceOnly = Object.keys(obj).every(k => k === '@id');
+    if (typeof id === 'string' && id && !isReferenceOnly) {
       if (seenIds.has(id) && !dupIds.has(id)) {
         dupIds.add(id);
         issues.push({

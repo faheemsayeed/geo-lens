@@ -183,6 +183,16 @@
     }));
   }
 
+  // Bylines / dateline rows ("By Jane Doe · Updated May 2") are not the opening paragraph.
+  function isBylineLike(el, text) {
+    if (text.length > 250) return false;
+    const cls = ((el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className) || '') + ' ' + (el.id || '');
+    if (/byline|author|post-meta|entry-meta|article-meta|dateline|\bmeta\b/i.test(cls)) return true;
+    if (/^(by|written by|posted|published|updated|last updated)\b/i.test(text)) return true;
+    if (el.querySelector && el.querySelector('time, [rel="author"]') && text.length < 200) return true;
+    return false;
+  }
+
   function extractFirstParagraph() {
     const main = getMainContentEl();
     const h1 = main.querySelector('h1') || document.querySelector('h1');
@@ -191,7 +201,8 @@
     while (el) {
       const text = el.textContent.trim();
       const tag = el.tagName.toUpperCase();
-      if (text.length > 20 && !['H1','H2','H3','H4','H5','H6','NAV','HEADER','FOOTER','SCRIPT','STYLE'].includes(tag)) {
+      if (text.length > 20 && !['H1','H2','H3','H4','H5','H6','NAV','HEADER','FOOTER','SCRIPT','STYLE','ASIDE','FIGURE'].includes(tag) &&
+          !isBylineLike(el, text)) {
         return text.slice(0, 500);
       }
       el = el.nextElementSibling;

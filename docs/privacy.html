@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GEO Lens Privacy Policy</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #1f2937; }
+  h1 { font-size: 28px; } h2 { font-size: 19px; margin-top: 28px; }
+  code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>GEO Lens Privacy Policy</h1>
+<p><strong>Last updated:</strong> December 10, 2026</p>
+
+<p>GEO Lens is a Chrome extension that audits a web page for AI search visibility. This policy explains what the extension reads, what it does with it, and what it does not do.</p>
+
+<h2>Summary</h2>
+<p>GEO Lens does not collect, store, sell or share any personal data. All analysis runs inside your browser. Nothing is sent to the developer or to any third party.</p>
+
+<h2>What the extension reads</h2>
+<p>Only when you click the GEO Lens icon, the extension reads the page in your current tab: its HTML structure, headings, text, links, images, meta tags and structured data (JSON-LD and Microdata). Chrome's <code>activeTab</code> permission limits this to the tab you clicked on, at the moment you clicked.</p>
+<p>To check crawler access, GEO Lens also requests these public files from the same website you are auditing: <code>robots.txt</code>, <code>llms.txt</code>, <code>/.well-known/llms.txt</code>, <code>llms-full.txt</code> and the site's XML sitemap files. These are ordinary requests to that website, the same as visiting those URLs yourself.</p>
+
+<h2>What happens to that data</h2>
+<ul>
+  <li>It is analysed locally in your browser to produce the audit you see in the popup.</li>
+  <li>It is discarded when you close the popup. GEO Lens does not save audits, browsing history or page content.</li>
+  <li>If you click <em>Export JSON</em>, the audit is saved as a file on your own computer. It is not uploaded anywhere.</li>
+</ul>
+
+<h2>What GEO Lens does not do</h2>
+<ul>
+  <li>No analytics, tracking, telemetry or advertising.</li>
+  <li>No accounts, sign-in or cookies of its own.</li>
+  <li>No servers: the extension never sends data to the developer.</li>
+  <li>No remote code: all code ships inside the extension package.</li>
+  <li>No background activity: it does nothing until you click its icon.</li>
+</ul>
+
+<h2>Permissions</h2>
+<ul>
+  <li><code>activeTab</code>: read the page you are auditing, only after you click the icon.</li>
+  <li><code>scripting</code>: run the page-reading script in that tab.</li>
+</ul>
+
+<h2>Changes</h2>
+<p>If this policy changes, the updated version will be posted at this address with a new date.</p>
+
+<h2>Contact</h2>
+<p>Questions: <a href="mailto:CONTACT_EMAIL">CONTACT_EMAIL</a></p>
+</body>
+</html>
