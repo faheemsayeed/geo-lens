@@ -84,6 +84,13 @@ async function runAudit() {
     return;
   }
 
+  const privateKind = getPrivatePageKind(tab.url);
+  if (privateKind) {
+    showError(`This is ${privateKind === 'account' ? 'an' : 'a'} ${privateKind} page`,
+      `${privateKind[0].toUpperCase() + privateKind.slice(1)} pages are personal to each visitor and are meant to stay out of search and AI answers, so there is nothing to optimize here.\n\nAudit a product, category or content page instead.`);
+    return;
+  }
+
   updateHeaderUrl(tab.url);
 
   // Step 1: Inject content script to extract DOM data
@@ -104,6 +111,18 @@ async function runAudit() {
   if (pageData && pageData.contentType && !/html|xml/i.test(pageData.contentType)) {
     showError('Not a web page',
       `This tab shows a file of type ${pageData.contentType}, not an HTML page. GEO Lens audits HTML pages.\n\nOpen a regular web page and try again.`);
+    return;
+  }
+
+  if (pageData && looksLikeNotFound(pageData)) {
+    showError('This looks like a "page not found" page',
+      'The tab shows an error page (404 / not found), so an audit would score the error page, not your content.\n\nOpen a live page and try again.');
+    return;
+  }
+
+  if (pageData && looksLikeAccessBlock(pageData)) {
+    showError('This page is blocking access',
+      'The tab shows an access block or bot check (for example "Access denied" or a country block), so an audit would score the block page, not the site.\n\nOpen the page from a location or network the site allows, or pass the check, then try again.');
     return;
   }
 
@@ -204,6 +223,32 @@ function getRestrictedReason(url) {
     return 'This is a view-source tab. Open the page itself and run GEO Lens there.';
   }
   return 'GEO Lens cannot analyze browser pages, extension pages, or other internal pages.' + NAVIGATE_MSG;
+}
+
+// Cart, checkout and account pages are per-visitor and normally kept out of
+// search on purpose (robots.txt Disallow, noindex). Auditing them produces
+// advice such as "unblock AI crawlers" that would be wrong to follow.
+function getPrivatePageKind(url) {
+  let path;
+  try { path = new URL(url).pathname.toLowerCase(); } catch (e) { return null; }
+  if (/^\/([a-z]{2}(-[a-z]{2})?\/)?(cart|basket|bag|shopping-?cart|shopping-?bag)(\/|\.php|\.html?)?$/.test(path)) return 'cart';
+  if (/^\/([a-z]{2}(-[a-z]{2})?\/)?checkouts?(\/|$)|\/\d+\/checkouts\//.test(path)) return 'checkout';
+  if (/^\/([a-z]{2}(-[a-z]{2})?\/)?(account|my-account|customer\/account|login|log-in|signin|sign-in|register|wishlist|orders)(\/|$)/.test(path)) return 'account';
+  return null;
+}
+
+function looksLikeNotFound(pd) {
+  if ((pd.wordCount || 0) > 250) return false;
+  const h1 = ((pd.headings || []).find(h => h.level === 1) || {}).text || '';
+  const text = `${pd.title || ''} ${h1} ${(pd.mainText || '').slice(0, 300)}`;
+  return /\b404\b|page (was )?not found|page (you|you're) (were )?looking for|could not be found|doesn['’]t exist/i.test(text);
+}
+
+function looksLikeAccessBlock(pd) {
+  if ((pd.wordCount || 0) > 150) return false;
+  const h1 = ((pd.headings || []).find(h => h.level === 1) || {}).text || '';
+  const text = `${pd.title || ''} ${h1} ${(pd.mainText || '').slice(0, 300)}`;
+  return /access (is )?denied|access to this page is (forbidden|denied)|country blocked|not available in your (country|region)|\b403\b|\bforbidden\b|attention required|just a moment\.{0,3}|verify (that )?you are (a )?human|checking your browser|request (was |has been )?blocked|you have been blocked|are you a robot|captcha/i.test(text);
 }
 
 function friendlyInjectionError(message, url) {
@@ -547,7 +592,7 @@ function renderSchemaTab(schemaResults, pageData) {
       return `
         <div class="schema-item" data-idx="${i}">
           <div class="schema-item-header">
-            <span class="schema-type-badge">${escHtml(s.type)}</span>
+            <span class="schema-type-badge" title="${escAttr(s.originalType ? s.originalType + ' (checked as ' + s.type + ')' : s.type)}">${escHtml(s.originalType || s.type)}</span>
             <span class="schema-format">${escHtml(s.format)}</span>
             <span class="${statusCls}">${statusLabel}</span>
             ${placementChip}

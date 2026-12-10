@@ -8,7 +8,7 @@ const FETCH_TIMEOUT_MS = 5000;
 const CAP_TEXT = 512 * 1024;          // robots.txt, llms.txt
 const CAP_LLMS_FULL = 64 * 1024;      // llms-full.txt: only presence + header are checked
 const CAP_SITEMAP = 10 * 1024 * 1024; // sitemap files (50 MB max by spec; most are far smaller)
-const MAX_SITEMAP_CANDIDATES = 5;
+const MAX_SITEMAP_CANDIDATES = 8;
 const MAX_CHILD_SITEMAPS = 15;
 
 /**
@@ -164,7 +164,13 @@ function rankChildren(children, pageUrl) {
  */
 async function discoverSitemaps(origin, robotsText, pageUrls) {
   const declared = robotsText ? robotsSitemapUrls(robotsText) : [];
-  const candidates = [...new Set([...declared, `${origin}/sitemap.xml`, `${origin}/sitemap_index.xml`])]
+  // Subdirectory installs (e.g. WordPress at /blog/) keep their own sitemap there.
+  let subdir = [];
+  try {
+    const seg = new URL(pageUrls[0]).pathname.split('/').filter(Boolean)[0];
+    if (seg && !seg.includes('.')) subdir = [`${origin}/${seg}/sitemap_index.xml`, `${origin}/${seg}/sitemap.xml`];
+  } catch (e) { /* ignore */ }
+  const candidates = [...new Set([...declared.slice(0, 4), `${origin}/sitemap.xml`, `${origin}/sitemap_index.xml`, ...subdir])]
     .slice(0, MAX_SITEMAP_CANDIDATES);
 
   const fetched = await Promise.all(candidates.map(u => safeFetch(u, CAP_SITEMAP)));

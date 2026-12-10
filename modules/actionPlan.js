@@ -257,8 +257,11 @@ function collectSchemaRecs(schemaResults, recs, pageData, pageType) {
   });
 
   // ── Invalid schemas (structural errors) ───────────────────────────────────
+  // Schema on the wrong page type gets a "remove misplaced schema" rec instead;
+  // telling the user to fix errors in markup they should delete is noise.
   const invalidBlocks = blocks.filter(s =>
-    s.status === 'invalid' && !s.type.startsWith('__') && s.errors?.length > 0
+    s.status === 'invalid' && !s.type.startsWith('__') && s.errors?.length > 0 &&
+    s.placement !== 'inappropriate'
   );
   invalidBlocks.forEach(schema => {
     recs.push({
@@ -396,6 +399,22 @@ function collectSchemaRecs(schemaResults, recs, pageData, pageType) {
       description: phoneMismatch[0].detail + '. Mixed country codes in your schema tell AI systems your contact data is inconsistent, reducing trust score.',
       fix: `Ensure all telephone properties use the same country code format. Found:\n${(phoneMismatch[0].values || []).map(v => `- ${v}`).join('\n')}`,
       estimatedImpact: 6,
+      effort: 'low',
+      pageTypes: ['all']
+    });
+  }
+
+  // NAP (name, address, phone) consistency for local businesses
+  const napIssues = (schemaResults.consistencyIssues || []).filter(i => i.type.startsWith('nap_'));
+  if (napIssues.length > 0) {
+    recs.push({
+      id: 'schema_nap_consistency',
+      priority: 'high',
+      category: 'schema',
+      title: `Make your LocalBusiness NAP match the page (${napIssues.length} issue${napIssues.length > 1 ? 's' : ''})`,
+      description: 'Local AI answers and map results rely on consistent Name, Address and Phone. Structured data that does not match visible page content can be ignored.',
+      fix: napIssues.map(i => `- ${i.detail}`).join('\n'),
+      estimatedImpact: 7,
       effort: 'low',
       pageTypes: ['all']
     });

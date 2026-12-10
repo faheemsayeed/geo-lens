@@ -84,7 +84,8 @@ export function detectPageType(pageData) {
     }
   }
 
-  if (/\/(blog|posts?|articles?|news|insights?|journal|stories?)\//i.test(pathLower)) {
+  const blogUrlMatch = /\/(blog|posts?|articles?|news|insights?|journal|stories?)\//i.test(pathLower);
+  if (blogUrlMatch) {
     scores.blog_article += 30;
     signals.push('URL contains blog/article path pattern');
   }
@@ -103,7 +104,8 @@ export function detectPageType(pageData) {
     /-product\/?$/i,                // segment ending in -product (e.g. /tm7-product/)
     /\/product-[a-z0-9]/i          // segment starting with product- (legacy schemes)
   ];
-  if (PRODUCT_URL_RES.some(re => re.test(pathLower))) {
+  const productUrlMatch = PRODUCT_URL_RES.some(re => re.test(pathLower));
+  if (productUrlMatch) {
     scores.product_page += 35;
     signals.push('URL contains product/shop path pattern');
   }
@@ -201,15 +203,44 @@ export function detectPageType(pageData) {
 
   const schemaTypes = getAllSchemaTypes(jsonLdBlocks || []);
 
-  const articleTypes = ['Article', 'BlogPosting', 'NewsArticle', 'TechArticle', 'ScholarlyArticle'];
+  // Local business schema off the homepage = a location / local service page.
+  const LOCAL_TYPES = ['LocalBusiness', 'Plumber', 'HVACBusiness', 'Electrician', 'RoofingContractor', 'Locksmith',
+    'GeneralContractor', 'HousePainter', 'MovingCompany', 'HomeAndConstructionBusiness', 'Dentist', 'Physician',
+    'MedicalClinic', 'MedicalBusiness', 'Attorney', 'LegalService', 'ProfessionalService', 'AutoRepair',
+    'BeautySalon', 'HairSalon', 'DaySpa', 'VeterinaryCare', 'AccountingService', 'InsuranceAgency', 'RealEstateAgent',
+    'EmergencyService', 'ChildCare', 'Optician'];
+  const hasLocalSchema = schemaTypes.some(t => LOCAL_TYPES.includes(t));
+  const locationUrlMatch = /\/([a-z]+-)?(locations?|service-areas?|areas-we-serve|areas-served|offices?|clinics?)\/[^/]+/i.test(pathLower);
+  // CMS plugins (Yoast, Rank Math) emit Article + og:type=article on every page.
+  // On a local service/location page that is boilerplate, not a blog signal.
+  const localServiceContext = !homepagePath && !blogUrlMatch && hasLocalSchema &&
+    (schemaTypes.includes('Service') || locationUrlMatch);
+
+  const articleTypes = ['Article', 'BlogPosting', 'NewsArticle', 'TechArticle', 'ScholarlyArticle',
+    'AnalysisNewsArticle', 'AskPublicNewsArticle', 'BackgroundNewsArticle', 'OpinionNewsArticle',
+    'ReportageNewsArticle', 'ReviewNewsArticle', 'LiveBlogPosting', 'Report', 'SatiricalArticle'];
   if (schemaTypes.some(t => articleTypes.includes(t))) {
-    scores.blog_article += 30;
-    signals.push('Article/BlogPosting schema detected');
+    if (localServiceContext) {
+      // og:type=article already added 15; the schema adds nothing more here.
+      scores.blog_article += ogType === 'article' && !strongUrlType ? 0 : 10;
+      signals.push('Article schema on a local service page (CMS default, damped)');
+    } else {
+      scores.blog_article += 30;
+      signals.push('Article/BlogPosting schema detected');
+    }
   }
 
+
   if (schemaTypes.includes('Product')) {
-    scores.product_page += 35;
-    signals.push('Product schema detected');
+    // Service businesses often wrap review stars in a Product node. Without a
+    // product URL or og:type=product, that is not a commerce signal.
+    if (hasLocalSchema && !productUrlMatch && ogType !== 'product') {
+      scores.product_page += 10;
+      signals.push('Product schema next to LocalBusiness (likely review markup, +10)');
+    } else {
+      scores.product_page += 35;
+      signals.push('Product schema detected');
+    }
   }
 
   if (schemaTypes.includes('ProductGroup')) {
@@ -242,6 +273,18 @@ export function detectPageType(pageData) {
     scores.faq_page += 25;
     hasStrongFaqSchema = true;
     signals.push('QAPage schema detected');
+  }
+
+  if (!homepagePath && hasLocalSchema) {
+    scores.service_page += 35;
+    signals.push('LocalBusiness schema detected (local service / location page)');
+  }
+  if (locationUrlMatch) {
+    scores.service_page += 20;
+    signals.push('URL contains location / service-area pattern');
+  } else if (/\/([a-z]+-)?(locations?|service-areas?|areas-we-serve|store-locator|find-a-[a-z-]+|offices)\/?$/i.test(pathLower)) {
+    scores.category_listing += 30;
+    signals.push('URL is a location finder / index');
   }
 
   if (schemaTypes.includes('Service')) {
@@ -301,8 +344,8 @@ export function detectPageType(pageData) {
       scores.blog_article += 8;
       signals.push('2 <article> elements (weak blog signal)');
     } else if (articleCount === 1 && !homepagePath && !hasStrongProductSignal) {
-      // Classic single-article page
-      scores.blog_article += 20;
+      // Classic single-article page (themes wrap local service pages in <article> too)
+      scores.blog_article += localServiceContext ? 5 : 20;
       signals.push('<article> element present (single — blog article pattern)');
     }
     // articleCount === 1 on a homepagePath → no blog signal; the URL already won
@@ -319,6 +362,19 @@ export function detectPageType(pageData) {
 
     // FAQ weak signals (<details> elements and question-style headings) are now
     // handled in the consolidated FAQ section below, with strong-signal gating.
+  }
+
+  // ─── Headline-list signal ──────────────────────────────────────────────────
+  // News section fronts, blog indexes and category pages are lists of linked
+  // headlines. Many linked H2–H4s (and no Article schema) means a listing,
+  // even when the page wraps everything in a single <article> element.
+  const subHeadings = (headings || []).filter(h => h.level >= 2 && h.level <= 4);
+  const linkedHeadings = subHeadings.filter(h => h.linked).length;
+  const hasArticleSchema = schemaTypes.some(t => articleTypes.includes(t));
+  if (!homepagePath && !hasArticleSchema && linkedHeadings >= 8 &&
+      linkedHeadings / Math.max(subHeadings.length, 1) >= 0.4) {
+    scores.category_listing += 40;
+    signals.push(`${linkedHeadings} of ${subHeadings.length} subheadings are links (headline list pattern)`);
   }
 
   // ─── Content Signals ───────────────────────────────────────────────────────
@@ -355,6 +411,26 @@ export function detectPageType(pageData) {
   if (/\b(contact|get in touch|reach us)\b/i.test(titleLower)) {
     scores.contact_page += 20;
     signals.push('Title contains contact keywords');
+  }
+
+  // ─── Schema-less local service signals ────────────────────────────────────
+  // Most small service businesses ship no LocalBusiness/Service schema. A page
+  // whose title or H1 names a service, with a click-to-call phone on the page,
+  // is a service page, not an FAQ page because of an FAQ section at the bottom.
+  const SERVICE_WORDS = /\b(repairs?|installations?|install|replacements?|maintenance|tune-?ups?|cleaning|removal|inspections?|services?|emergency|treatments?|implants?|whitening|braces|lawyers?|attorneys?|plumbers?|plumbing|electricians?|roofers?|roofing|contractors?|hvac|heating|cooling|dentists?|dentistry|orthodontics?|pest control|landscaping|movers?|locksmiths?)\b/i;
+  const h1Text = ((headings || []).find(h => h.level === 1) || {}).text || '';
+  const telCount = (pageData.telLinks || []).length;
+  const phoneInTitle = /\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/.test(title || '');
+  const articleLikeTitle = /^(how|what|why|when|where|which|who|can|do|does|is|are|should|\d+\s)/i.test((h1Text || title || '').trim()) || /\?/.test(h1Text);
+  if (!homepagePath && !blogUrlMatch && !productUrlMatch && ogType !== 'product' && !articleLikeTitle && !strongUrlType &&
+      (telCount > 0 || phoneInTitle) && (SERVICE_WORDS.test(titleLower) || SERVICE_WORDS.test(h1Text))) {
+    scores.service_page += 25;
+    signals.push('Service named in title/H1 with a click-to-call phone');
+    const lastSeg = pathLower.replace(/\/+$/, '').split('/').pop() || '';
+    if (SERVICE_WORDS.test(lastSeg.replace(/-/g, ' '))) {
+      scores.service_page += 15;
+      signals.push('URL slug names a service');
+    }
   }
 
   // ─── FAQ Signal Consolidation ──────────────────────────────────────────────

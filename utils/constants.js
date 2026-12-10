@@ -303,8 +303,8 @@ export const SCHEMA_APPROPRIATENESS = {
     inappropriate:    ['Product', 'Recipe', 'Event', 'LocalBusiness']
   },
   service_page: {
-    rich_result_host: ['Service', 'Organization', 'BreadcrumbList', 'FAQPage', 'AggregateRating'],
-    suboptimal:       ['LocalBusiness', 'Person', 'HowTo'],
+    rich_result_host: ['Service', 'LocalBusiness', 'Organization', 'BreadcrumbList', 'FAQPage', 'AggregateRating'],
+    suboptimal:       ['Person', 'HowTo'],
     inappropriate:    ['Product', 'Recipe', 'NewsArticle', 'BlogPosting']
   },
   about_page: {
@@ -410,7 +410,9 @@ export const SCHEMA_SUBTYPES = {
   Article: [
     'NewsArticle', 'BlogPosting', 'ScholarlyArticle', 'TechArticle',
     'Report', 'SatiricalArticle', 'AdvertiserContentArticle',
-    'SocialMediaPosting', 'LiveBlogPosting'
+    'SocialMediaPosting', 'LiveBlogPosting', 'DiscussionForumPosting',
+    'AnalysisNewsArticle', 'AskPublicNewsArticle', 'BackgroundNewsArticle',
+    'OpinionNewsArticle', 'ReportageNewsArticle', 'ReviewNewsArticle', 'APIReference'
   ],
   Product: [
     'IndividualProduct', 'ProductModel', 'ProductCollection', 'ProductGroup',
@@ -433,3 +435,29 @@ export const SCHEMA_SUBTYPES = {
     'TelevisionStation', 'TouristInformationCenter', 'TravelAgency'
   ]
 };
+
+/**
+ * Specific schema.org subtypes validated as their common parent. The original
+ * type is kept for display (block.originalType).
+ */
+export const SCHEMA_TYPE_ALIASES = {
+  AnalysisNewsArticle: 'NewsArticle', AskPublicNewsArticle: 'NewsArticle',
+  BackgroundNewsArticle: 'NewsArticle', OpinionNewsArticle: 'NewsArticle',
+  ReportageNewsArticle: 'NewsArticle', ReviewNewsArticle: 'NewsArticle',
+  LiveBlogPosting: 'BlogPosting', APIReference: 'TechArticle',
+  SatiricalArticle: 'Article', AdvertiserContentArticle: 'Article', Report: 'Article'
+};
+
+/** LocalBusiness and its common subtypes, all validated as LocalBusiness (NAP rules). */
+export const LOCAL_BUSINESS_TYPES = [
+  'LocalBusiness', 'AnimalShelter', 'AutomotiveBusiness', 'AutoRepair', 'AutoDealer', 'ChildCare',
+  'Dentist', 'DryCleaningOrLaundry', 'EmergencyService', 'EmploymentAgency', 'EntertainmentBusiness',
+  'FinancialService', 'AccountingService', 'InsuranceAgency', 'FoodEstablishment', 'Restaurant', 'CafeOrCoffeeShop', 'Bakery',
+  'GovernmentOffice', 'HealthAndBeautyBusiness', 'BeautySalon', 'HairSalon', 'DaySpa', 'HealthClub',
+  'HomeAndConstructionBusiness', 'Electrician', 'GeneralContractor', 'HVACBusiness', 'HousePainter',
+  'Locksmith', 'MovingCompany', 'Plumber', 'RoofingContractor', 'LegalService', 'Attorney', 'Notary',
+  'Library', 'LodgingBusiness', 'Hotel', 'MedicalBusiness', 'MedicalClinic', 'Physician', 'Optician', 'Pharmacy',
+  'ProfessionalService', 'RealEstateAgent', 'RecyclingCenter', 'SelfStorage', 'ShoppingCenter',
+  'SportsActivityLocation', 'Store', 'TravelAgency', 'VeterinaryCare'
+];
+LOCAL_BUSINESS_TYPES.forEach(t => { if (t !== 'LocalBusiness' && !SCHEMA_TYPE_ALIASES[t]) SCHEMA_TYPE_ALIASES[t] = 'LocalBusiness'; });

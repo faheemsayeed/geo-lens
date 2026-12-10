@@ -65,6 +65,12 @@
       // Meta crawler directives
       crawlerMeta: extractCrawlerMeta(),
 
+      // NAP evidence: phone numbers in tel: links, and text from address/footer/contact areas
+      telLinks: Array.from(document.querySelectorAll('a[href^="tel:"]')).slice(0, 20)
+        .map(a => (a.getAttribute('href') || '').slice(4, 40)),
+      napText: Array.from(document.querySelectorAll('address, footer, [itemtype*="PostalAddress"], [class*="address"], [class*="contact"], [class*="location"]'))
+        .slice(0, 15).map(el => el.innerText || el.textContent || '').join(' ').replace(/\s+/g, ' ').slice(0, 4000),
+
       // Document type (text/html for real pages; text/plain, application/json etc. otherwise)
       contentType: document.contentType || '',
 
@@ -153,7 +159,8 @@
       document.querySelector('.article-body') ||
       document.querySelector('#content') ||
       document.querySelector('#main-content') ||
-      document.body
+      document.body ||
+      document.documentElement
     );
   }
 
@@ -165,7 +172,9 @@
     ['nav', 'header', 'footer', 'aside', 'script', 'style', 'noscript',
      '.sidebar', '.widget', '.advertisement', '.ad', '.ads', '.banner',
      '[role="navigation"]', '[role="banner"]', '[role="complementary"]',
-     '.cookie-notice', '.popup', '.modal'].forEach(sel => {
+     '.cookie-notice', '.popup', '.modal', '[role="dialog"]', '[aria-modal="true"]',
+     '#onetrust-consent-sdk', '#CybotCookiebotDialog', '[id*="cookie-banner"]', '[class*="cookie-banner"]',
+     '[id*="consent-banner"]', '[class*="consent-banner"]'].forEach(sel => {
       try { clone.querySelectorAll(sel).forEach(el => el.remove()); } catch(e) {}
     });
 
@@ -175,11 +184,14 @@
 
   function extractHeadings() {
     const main = getMainContentEl();
-    const headings = main.querySelectorAll('h1, h2, h3, h4, h5, h6');
-    return Array.from(headings).map(h => ({
+    // Headings inside modals (shipping-region pickers, cookie dialogs) are not page content.
+    const headings = Array.from(main.querySelectorAll('h1, h2, h3, h4, h5, h6'))
+      .filter(h => !h.closest('[role="dialog"], [aria-modal="true"], #onetrust-consent-sdk'));
+    return headings.map(h => ({
       level: parseInt(h.tagName[1]),
       text: h.textContent.trim().slice(0, 200),
-      tag: h.tagName.toLowerCase()
+      tag: h.tagName.toLowerCase(),
+      linked: !!(h.querySelector('a[href]') || h.closest('a[href]'))
     }));
   }
 
@@ -196,20 +208,33 @@
   function extractFirstParagraph() {
     const main = getMainContentEl();
     const h1 = main.querySelector('h1') || document.querySelector('h1');
+    const SKIP = 'nav, header, footer, aside, form, figure, figcaption, button, label, [role="navigation"], [role="banner"], [role="note"], [role="alert"], [aria-hidden="true"], [class*="notecard"], [class*="baseline"], [class*="banner"], [class*="notice"], [class*="cookie"], [class*="newsletter"], [class*="subscribe"], [role="dialog"], [aria-modal="true"], [id*="cookie"], [id*="consent"], [class*="consent"], [id*="onetrust"]';
+    // First real paragraph after the H1 in document order (handles H1s nested in
+    // wrappers, where nextElementSibling finds nothing useful).
+    const paras = [...main.querySelectorAll('p'), ...(main !== document.body ? document.querySelectorAll('body p') : [])];
+    for (const p of paras) {
+      if (h1 && !(h1.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+      if (p.closest(SKIP)) continue;
+      const text = p.textContent.replace(/\s+/g, ' ').trim();
+      if (text.length < 60 || isBylineLike(p, text)) continue;
+      return text.slice(0, 500);
+    }
+    // Fallback: original sibling walk (pages without <p> tags)
     let el = h1 ? h1.nextElementSibling : main.firstElementChild;
-
     while (el) {
-      const text = el.textContent.trim();
+      const text = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
       const tag = el.tagName.toUpperCase();
-      if (text.length > 20 && !['H1','H2','H3','H4','H5','H6','NAV','HEADER','FOOTER','SCRIPT','STYLE','ASIDE','FIGURE'].includes(tag) &&
-          !isBylineLike(el, text)) {
+      const linkText = [...el.querySelectorAll('a')].reduce((n, a) => n + a.textContent.trim().length, 0);
+      const prose = text.length >= 60 && text.split(' ').length >= 8 && linkText < text.length * 0.5;
+      if (prose && !['H1','H2','H3','H4','H5','H6','NAV','HEADER','FOOTER','SCRIPT','STYLE','ASIDE','FIGURE'].includes(tag) &&
+          !el.matches(SKIP) && !el.closest(SKIP) && !isBylineLike(el, text)) {
         return text.slice(0, 500);
       }
       el = el.nextElementSibling;
     }
-
-    const mainText = extractMainText();
-    return mainText.slice(0, 500);
+    // No prose paragraph found (e.g. a product grid). Report none rather than
+    // passing promo bars or menu text off as the opening paragraph.
+    return '';
   }
 
   function checkSemanticElements() {
