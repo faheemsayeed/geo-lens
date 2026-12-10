@@ -4096,7 +4096,7 @@ ${(urlMismatch[0].values || []).map((v) => `- ${v}`).join("\n")}`,
           return items;
         }
         function getMainContentEl() {
-          return document.querySelector("main") || document.querySelector('[role="main"]') || document.querySelector("article") || document.querySelector(".post-content") || document.querySelector(".entry-content") || document.querySelector(".article-content") || document.querySelector(".article-body") || document.querySelector("#content") || document.querySelector("#main-content") || document.body;
+          return document.querySelector("main") || document.querySelector('[role="main"]') || document.querySelector("article") || document.querySelector(".post-content") || document.querySelector(".entry-content") || document.querySelector(".article-content") || document.querySelector(".article-body") || document.querySelector("#content") || document.querySelector("#main-content") || document.body || document.documentElement;
         }
         function extractMainText() {
           const main = getMainContentEl();
@@ -4120,7 +4120,15 @@ ${(urlMismatch[0].values || []).map((v) => `- ${v}`).join("\n")}`,
             '[role="complementary"]',
             ".cookie-notice",
             ".popup",
-            ".modal"
+            ".modal",
+            '[role="dialog"]',
+            '[aria-modal="true"]',
+            "#onetrust-consent-sdk",
+            "#CybotCookiebotDialog",
+            '[id*="cookie-banner"]',
+            '[class*="cookie-banner"]',
+            '[id*="consent-banner"]',
+            '[class*="consent-banner"]'
           ].forEach((sel) => {
             try {
               clone.querySelectorAll(sel).forEach((el) => el.remove());
@@ -4151,7 +4159,7 @@ ${(urlMismatch[0].values || []).map((v) => `- ${v}`).join("\n")}`,
         function extractFirstParagraph() {
           const main = getMainContentEl();
           const h1 = main.querySelector("h1") || document.querySelector("h1");
-          const SKIP = 'nav, header, footer, aside, form, figure, figcaption, button, label, [role="navigation"], [role="banner"], [role="note"], [role="alert"], [aria-hidden="true"], [class*="notecard"], [class*="baseline"], [class*="banner"], [class*="notice"], [class*="cookie"], [class*="newsletter"], [class*="subscribe"]';
+          const SKIP = 'nav, header, footer, aside, form, figure, figcaption, button, label, [role="navigation"], [role="banner"], [role="note"], [role="alert"], [aria-hidden="true"], [class*="notecard"], [class*="baseline"], [class*="banner"], [class*="notice"], [class*="cookie"], [class*="newsletter"], [class*="subscribe"], [role="dialog"], [aria-modal="true"], [id*="cookie"], [id*="consent"], [class*="consent"], [id*="onetrust"]';
           const paras = [...main.querySelectorAll("p"), ...main !== document.body ? document.querySelectorAll("body p") : []];
           for (const p of paras) {
             if (h1 && !(h1.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
