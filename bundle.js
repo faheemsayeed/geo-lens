@@ -46,7 +46,8 @@
         signals.push("URL is root path (homepage)");
       }
     }
-    if (/\/(blog|posts?|articles?|news|insights?|journal|stories?)\//i.test(pathLower)) {
+    const blogUrlMatch = /\/(blog|posts?|articles?|news|insights?|journal|stories?)\//i.test(pathLower);
+    if (blogUrlMatch) {
       scores.blog_article += 30;
       signals.push("URL contains blog/article path pattern");
     }
@@ -139,26 +140,6 @@
       signals.push("og:type = website");
     }
     const schemaTypes = getAllSchemaTypes(jsonLdBlocks || []);
-    const articleTypes = [
-      "Article",
-      "BlogPosting",
-      "NewsArticle",
-      "TechArticle",
-      "ScholarlyArticle",
-      "AnalysisNewsArticle",
-      "AskPublicNewsArticle",
-      "BackgroundNewsArticle",
-      "OpinionNewsArticle",
-      "ReportageNewsArticle",
-      "ReviewNewsArticle",
-      "LiveBlogPosting",
-      "Report",
-      "SatiricalArticle"
-    ];
-    if (schemaTypes.some((t) => articleTypes.includes(t))) {
-      scores.blog_article += 30;
-      signals.push("Article/BlogPosting schema detected");
-    }
     const LOCAL_TYPES = [
       "LocalBusiness",
       "Plumber",
@@ -190,6 +171,33 @@
       "Optician"
     ];
     const hasLocalSchema = schemaTypes.some((t) => LOCAL_TYPES.includes(t));
+    const locationUrlMatch = /\/([a-z]+-)?(locations?|service-areas?|areas-we-serve|areas-served|offices?|clinics?)\/[^/]+/i.test(pathLower);
+    const localServiceContext = !homepagePath && !blogUrlMatch && hasLocalSchema && (schemaTypes.includes("Service") || locationUrlMatch);
+    const articleTypes = [
+      "Article",
+      "BlogPosting",
+      "NewsArticle",
+      "TechArticle",
+      "ScholarlyArticle",
+      "AnalysisNewsArticle",
+      "AskPublicNewsArticle",
+      "BackgroundNewsArticle",
+      "OpinionNewsArticle",
+      "ReportageNewsArticle",
+      "ReviewNewsArticle",
+      "LiveBlogPosting",
+      "Report",
+      "SatiricalArticle"
+    ];
+    if (schemaTypes.some((t) => articleTypes.includes(t))) {
+      if (localServiceContext) {
+        scores.blog_article += ogType === "article" && !strongUrlType ? 0 : 10;
+        signals.push("Article schema on a local service page (CMS default, damped)");
+      } else {
+        scores.blog_article += 30;
+        signals.push("Article/BlogPosting schema detected");
+      }
+    }
     if (schemaTypes.includes("Product")) {
       if (hasLocalSchema && !productUrlMatch && ogType !== "product") {
         scores.product_page += 10;
@@ -226,7 +234,7 @@
       scores.service_page += 35;
       signals.push("LocalBusiness schema detected (local service / location page)");
     }
-    if (/\/([a-z]+-)?(locations?|service-areas?|areas-we-serve|areas-served|offices?|clinics?)\/[^/]+/i.test(pathLower)) {
+    if (locationUrlMatch) {
       scores.service_page += 20;
       signals.push("URL contains location / service-area pattern");
     } else if (/\/([a-z]+-)?(locations?|service-areas?|areas-we-serve|store-locator|find-a-[a-z-]+|offices)\/?$/i.test(pathLower)) {
@@ -262,7 +270,7 @@
         scores.blog_article += 8;
         signals.push("2 <article> elements (weak blog signal)");
       } else if (articleCount === 1 && !homepagePath && !hasStrongProductSignal) {
-        scores.blog_article += 20;
+        scores.blog_article += localServiceContext ? 5 : 20;
         signals.push("<article> element present (single \u2014 blog article pattern)");
       }
       const figureCount = semanticElements?.figure || 0;
