@@ -43,3 +43,7 @@ utils/               constants (crawler list, weights, schema maps), helpers, sc
 ## Privacy
 
 See [docs/privacy.html](docs/privacy.html). Nothing leaves the browser.
+
+## Release
+
+`scripts/package.sh` builds `geo-lens-v<version>.zip` (runtime files only) for the Chrome Web Store. CI runs a syntax check, validates manifest limits, and uploads the zip as a build artifact on every push.
