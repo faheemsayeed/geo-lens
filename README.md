@@ -47,3 +47,7 @@ See the [privacy policy](https://faheemsayeed.github.io/geo-lens/privacy.html). 
 ## Release
 
 `scripts/package.sh` builds `geo-lens-v<version>.zip` (runtime files only) for the Chrome Web Store. CI runs a syntax check, validates manifest limits, and uploads the zip as a build artifact on every push.
+
+## License
+
+[MIT](LICENSE). The license covers the code; the GEO Lens name and icon are not licensed for use by forks.
