@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=480">
+  <title>GEO Lens</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────── -->
+<header class="header">
+  <div class="header-logo">
+    <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="10" cy="10" r="9" stroke="#6366f1" stroke-width="1.5"/>
+      <path d="M10 5v5l3 3" stroke="#6366f1" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="10" cy="10" r="2" fill="#6366f1"/>
+    </svg>
+    <span class="header-logo-text">GEO Lens</span>
+  </div>
+  <span class="header-url" id="header-url">Analyzing...</span>
+  <div class="header-actions">
+    <button class="icon-btn" id="settings-btn" title="Settings">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872l-.1-.34zM8 10.93a2.929 2.929 0 1 1 0-5.858 2.929 2.929 0 0 1 0 5.858z"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ── Loading State ───────────────────────────────────────────── -->
+<div id="loading-state" class="loading-state">
+  <div class="spinner"></div>
+  <div class="loading-progress"><div class="loading-progress-bar" id="progress-bar" style="width:5%"></div></div>
+  <span class="loading-text" id="loading-text">Extracting page data...</span>
+</div>
+
+<!-- ── Error State ─────────────────────────────────────────────── -->
+<div id="error-state" class="error-state hidden">
+  <div class="error-icon">🚫</div>
+  <div class="error-title" id="error-title">Cannot audit this page</div>
+  <div class="error-message" id="error-message">GEO Lens cannot analyze browser internal pages, extension pages, or local files.</div>
+  <button class="retry-btn" id="retry-btn">Try Again</button>
+</div>
+
+<!-- ── Main Content ────────────────────────────────────────────── -->
+<div id="main-content" class="hidden">
+
+  <!-- Score Hero -->
+  <section class="score-hero">
+    <div class="score-gauge-wrap">
+      <div class="score-gauge">
+        <svg class="gauge-svg" viewBox="0 0 88 88">
+          <circle class="gauge-bg" cx="44" cy="44" r="37"/>
+          <circle class="gauge-fill" id="gauge-fill" cx="44" cy="44" r="37"
+            stroke-dasharray="232.5"
+            stroke-dashoffset="232.5"
+            stroke="#6366f1"/>
+        </svg>
+        <div class="score-center">
+          <span class="score-number" id="score-number">—</span>
+          <span class="grade-letter" id="score-grade-small">—</span>
+        </div>
+      </div>
+      <span class="score-label">GEO Score</span>
+    </div>
+
+    <div class="score-info">
+      <div class="score-grade-badge">
+        <span class="grade-big" id="grade-letter">—</span>
+        <span class="grade-label-text" id="grade-label">Analyzing</span>
+      </div>
+      <div>
+        <span class="page-type-badge">
+          Detected: <span class="type-label" id="page-type-label">—</span>
+          <span id="confidence-display"></span>
+        </span>
+      </div>
+      <button class="override-link" id="override-btn">Not right? Change page type →</button>
+    </div>
+  </section>
+
+  <!-- Dimension Bars -->
+  <section class="dimension-bars" id="dimension-bars">
+    <div class="dim-bar" data-tab="crawlers">
+      <span class="dim-icon">🤖</span>
+      <span class="dim-label">Crawl Access</span>
+      <div class="dim-track"><div class="dim-fill" id="dim-crawler" style="width:0%"></div></div>
+      <span class="dim-score" id="dim-crawler-score">—</span>
+    </div>
+    <div class="dim-bar" data-tab="schema">
+      <span class="dim-icon">📋</span>
+      <span class="dim-label">Schema</span>
+      <div class="dim-track"><div class="dim-fill" id="dim-schema" style="width:0%"></div></div>
+      <span class="dim-score" id="dim-schema-score">—</span>
+    </div>
+    <div class="dim-bar" data-tab="content">
+      <span class="dim-icon">📄</span>
+      <span class="dim-label">Content</span>
+      <div class="dim-track"><div class="dim-fill" id="dim-content" style="width:0%"></div></div>
+      <span class="dim-score" id="dim-content-score">—</span>
+    </div>
+    <div class="dim-bar" data-tab="details">
+      <span class="dim-icon">🏅</span>
+      <span class="dim-label">E-E-A-T</span>
+      <div class="dim-track"><div class="dim-fill" id="dim-eeat" style="width:0%"></div></div>
+      <span class="dim-score" id="dim-eeat-score">—</span>
+    </div>
+    <div class="dim-bar" data-tab="details">
+      <span class="dim-icon">💬</span>
+      <span class="dim-label">Answer Format</span>
+      <div class="dim-track"><div class="dim-fill" id="dim-answer" style="width:0%"></div></div>
+      <span class="dim-score" id="dim-answer-score">—</span>
+    </div>
+  </section>
+
+  <!-- Tab Navigation -->
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="action">Action Plan</button>
+    <button class="tab-btn" data-tab="crawlers">Crawlers</button>
+    <button class="tab-btn" data-tab="schema">Schema</button>
+    <button class="tab-btn" data-tab="content">Content</button>
+    <button class="tab-btn" data-tab="details">Details</button>
+  </nav>
+
+  <!-- ── Action Plan Tab ──────────────────────────────────────── -->
+  <div class="tab-panel active" id="panel-action">
+    <div class="critical-banner hidden" id="critical-banner">
+      <span class="critical-banner-icon">🔴</span>
+      <span id="critical-banner-text"></span>
+    </div>
+    <div class="rec-list" id="rec-list">
+      <div class="no-results">Running analysis...</div>
+    </div>
+  </div>
+
+  <!-- ── Crawlers Tab ─────────────────────────────────────────── -->
+  <div class="tab-panel" id="panel-crawlers">
+    <div class="tab-section">
+      <div class="tab-section-title">AI Crawler Access</div>
+      <div class="crawler-grid" id="crawler-grid">
+        <div class="no-results">Loading...</div>
+      </div>
+    </div>
+
+    <div class="tab-section" style="border-top: 1px solid var(--border)">
+      <div class="tab-section-title">llms.txt</div>
+      <div id="llms-card"></div>
+    </div>
+
+    <div class="tab-section" style="border-top: 1px solid var(--border)">
+      <div class="tab-section-title">XML Sitemap</div>
+      <div id="sitemap-card"></div>
+    </div>
+  </div>
+
+  <!-- ── Schema Tab ───────────────────────────────────────────── -->
+  <div class="tab-panel" id="panel-schema">
+    <div class="tab-section">
+      <div class="tab-section-title">Found Schemas</div>
+      <div class="schema-found-list" id="schema-found-list">
+        <div class="no-results">No schemas found</div>
+      </div>
+    </div>
+
+    <div class="tab-section" style="border-top: 1px solid var(--border)">
+      <div class="tab-section-title">Missing / Recommended</div>
+      <div class="missing-schema-list" id="missing-schema-list">
+        <div class="no-results">All recommended schemas present ✓</div>
+      </div>
+    </div>
+
+    <div class="tab-section" id="schema-gc-section" style="border-top: 1px solid var(--border); display:none">
+      <div class="tab-section-title">Graph &amp; Consistency Issues</div>
+      <div id="schema-gc-body"></div>
+    </div>
+
+    <div class="tab-section" id="speakable-section" style="border-top: 1px solid var(--border); display:none">
+      <div class="tab-section-title">Speakable Markup</div>
+      <div class="info-card" id="speakable-card"></div>
+    </div>
+  </div>
+
+  <!-- ── Content Tab ──────────────────────────────────────────── -->
+  <div class="tab-panel" id="panel-content">
+    <div class="content-grid" id="content-metrics-grid">
+    </div>
+    <div class="heading-tree" id="heading-tree"></div>
+    <div class="issues-list" id="content-issues-list"></div>
+  </div>
+
+  <!-- ── Details Tab ──────────────────────────────────────────── -->
+  <div class="tab-panel" id="panel-details">
+    <div class="eeat-section">
+      <div class="tab-section-title" style="margin-bottom:8px">E-E-A-T Signals</div>
+      <div id="eeat-rows"></div>
+    </div>
+    <div class="tab-section" style="border-top: 1px solid var(--border)">
+      <div class="tab-section-title">Answer Format</div>
+      <div id="answer-format-rows"></div>
+    </div>
+  </div>
+
+</div><!-- /#main-content -->
+
+<!-- ── Footer ─────────────────────────────────────────────────── -->
+<footer class="footer" id="footer" style="display:none">
+  <div class="footer-left">
+    <button class="footer-btn" id="export-json-btn" title="Export audit as JSON">⬇ Export JSON</button>
+  </div>
+  <div class="footer-right">v1.0.0 · GEO Lens</div>
+</footer>
+
+<!-- ── Override Modal ─────────────────────────────────────────── -->
+<div class="modal-overlay hidden" id="override-modal">
+  <div class="modal">
+    <div class="modal-title">Override Page Type</div>
+    <div class="modal-subtitle">GEO Lens will re-evaluate using your selected page type.</div>
+    <div class="modal-options" id="override-options"></div>
+    <div class="modal-actions">
+      <button class="modal-btn cancel" id="override-cancel">Cancel</button>
+      <button class="modal-btn confirm" id="override-confirm">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Schema Generator Modal ─────────────────────────────────── -->
+<div class="modal-overlay hidden schema-gen-modal" id="schema-gen-modal">
+  <div class="modal">
+    <div class="modal-title">Generated JSON-LD Schema</div>
+    <div class="modal-subtitle" id="schema-gen-subtitle">Copy and paste into your page's &lt;head&gt;</div>
+    <pre class="schema-gen-code" id="schema-gen-code"></pre>
+    <div class="modal-actions">
+      <button class="modal-btn cancel" id="schema-gen-close">Close</button>
+      <button class="copy-btn" id="schema-gen-copy">Copy Schema</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="popup.js" charset="utf-8"></script>
+</body>
+</html>
