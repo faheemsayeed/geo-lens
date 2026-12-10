@@ -404,6 +404,22 @@ function collectSchemaRecs(schemaResults, recs, pageData, pageType) {
     });
   }
 
+  // NAP (name, address, phone) consistency for local businesses
+  const napIssues = (schemaResults.consistencyIssues || []).filter(i => i.type.startsWith('nap_'));
+  if (napIssues.length > 0) {
+    recs.push({
+      id: 'schema_nap_consistency',
+      priority: 'high',
+      category: 'schema',
+      title: `Make your LocalBusiness NAP match the page (${napIssues.length} issue${napIssues.length > 1 ? 's' : ''})`,
+      description: 'Local AI answers and map results rely on consistent Name, Address and Phone. Structured data that does not match visible page content can be ignored.',
+      fix: napIssues.map(i => `- ${i.detail}`).join('\n'),
+      estimatedImpact: 7,
+      effort: 'low',
+      pageTypes: ['all']
+    });
+  }
+
   const urlMismatch = (schemaResults.consistencyIssues || []).filter(i => i.type === 'url_domain_mismatch');
   if (urlMismatch.length > 0) {
     recs.push({

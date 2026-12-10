@@ -6,7 +6,7 @@ import {
   SCHEMA_REQUIREMENTS, VALID_SCHEMA_TYPES,
   RICH_RESULT_PROPERTIES, SCHEMA_APPROPRIATENESS,
   ID_REFERENCE_PROPERTIES, CDN_DOMAIN_ALLOWLIST, PROPERTY_ALIASES,
-  SCHEMA_SUBTYPES, SCHEMA_TYPE_ALIASES
+  SCHEMA_SUBTYPES, SCHEMA_TYPE_ALIASES, LOCAL_BUSINESS_TYPES
 } from '../utils/constants.js';
 
 // ─── Subtype-aware schema presence helpers ────────────────────────────────────
@@ -52,7 +52,13 @@ export function analyzeSchema(pageData, pageType) {
       const items = block['@graph'] ? block['@graph'] : [block];
       items.forEach(item => {
         if (!item || typeof item !== 'object') return;
-        normalizeTypes(item['@type']).forEach(originalType => {
+        // ["LocalBusiness", "Plumber"] → one LocalBusiness block shown as Plumber
+        const byCanonical = new Map();
+        normalizeTypes(item['@type']).forEach(t => {
+          const c = canonicalType(t);
+          if (!byCanonical.has(c) || byCanonical.get(c) === c) byCanonical.set(c, t);
+        });
+        [...byCanonical.values()].forEach(originalType => {
           const type      = canonicalType(originalType);
           const severity  = determineSeverity(type, item, pageType);
           const placement = checkPlacement(type, pageType, blocks);
@@ -258,6 +264,9 @@ function determineSeverity(type, data, pageType) { // eslint-disable-line no-unu
   if (richReqs) {
     // Google-required props that aren't already caught by structural check
     richReqs.required.forEach(prop => {
+      // Service-area businesses (plumbers, HVAC, cleaners) often hide their
+      // address and declare areaServed instead, which Google accepts.
+      if (type === 'LocalBusiness' && prop === 'address' && hasProperty(data, 'areaServed')) return;
       if (!hasProperty(data, prop) && !errors.some(e => e.includes(`"${prop}"`))) {
         missingRequired.push(prop);
         errors.push(`Missing required property: "${prop}"`);
@@ -334,16 +343,22 @@ function checkGraphIntegrity(jsonLdBlocks) {
     // Yoast-style references also carry a name: {"name": "Jane", "@id": "#person"}.
     // A node without @type is treated as a reference.
     const isReferenceOnly = !obj['@type'] || Object.keys(obj).every(k => k === '@id');
+    // A "stub" ({"@type": "Plumber", "@id": "#x"} or with just name/url) points at a
+    // node defined elsewhere; only nodes with real properties count toward duplicates.
+    const STUB_KEYS = new Set(['@id', '@type', 'name', 'url', 'sameAs', '@context']);
+    const isSubstantive = Object.keys(obj).some(k => !STUB_KEYS.has(k));
     if (typeof id === 'string' && id && !isReferenceOnly) {
-      if (seenIds.has(id) && !dupIds.has(id)) {
-        dupIds.add(id);
-        issues.push({
-          type: 'duplicate_id',
-          id,
-          detail: `@id "${id}" is declared in more than one schema block`
-        });
+      if (isSubstantive) {
+        if (seenIds.has(id) && !dupIds.has(id)) {
+          dupIds.add(id);
+          issues.push({
+            type: 'duplicate_id',
+            id,
+            detail: `@id "${id}" is declared in more than one schema block`
+          });
+        }
+        seenIds.add(id);
       }
-      seenIds.add(id);
       if (!definedIds.has(id)) {
         const types = normalizeTypes(obj['@type']);
         definedIds.set(id, types[0] || 'unknown');
@@ -522,6 +537,44 @@ function checkConsistency(blocks, pageData) {
   }
 
   // ── Schema URL vs current-page mismatch ────────────────────────────────────
+  // ── NAP: LocalBusiness phone / address should match what the page shows ──
+  // Google requires structured data to reflect visible content, and local
+  // AI answers lean on consistent Name-Address-Phone data.
+  const visible = `${pageData?.mainText || ''} ${pageData?.napText || ''}`.replace(/\s+/g, ' ');
+  const visibleDigits = visible.replace(/\D/g, '');
+  const telDigits = (pageData?.telLinks || []).map(t => t.replace(/\D/g, ''));
+  const lastDigits = v => String(v).replace(/\D/g, '').slice(-9);
+  blocks.forEach(block => {
+    if (block.type !== 'LocalBusiness') return;
+    const d = block.raw || {};
+    const label = block.originalType || block.type;
+    if (!d.telephone) {
+      if (telDigits.length) issues.push({ type: 'nap_missing_phone', schemaType: label,
+        detail: `${label} schema has no telephone, but the page shows a phone number — add it so the NAP in markup matches the page` });
+    } else {
+      const want = lastDigits(d.telephone);
+      if (want.length >= 7 && !telDigits.some(t => t.endsWith(want)) && !visibleDigits.includes(want)) {
+        issues.push({ type: 'nap_phone_not_visible', schemaType: label, values: [String(d.telephone)],
+          detail: `${label} telephone ${d.telephone} does not appear on the page — show the same number in the page text or a tel: link` });
+      }
+    }
+    const addr = Array.isArray(d.address) ? d.address[0] : d.address;
+    if (addr && typeof addr === 'object') {
+      const pc = String(addr.postalCode || '').trim();
+      const street = String(addr.streetAddress || '').trim();
+      const streetNum = (street.match(/\d+/) || [])[0];
+      const pcSeen = pc && visible.toLowerCase().includes(pc.toLowerCase());
+      const streetSeen = streetNum && street && visible.toLowerCase().includes(street.toLowerCase().slice(0, 12));
+      if ((pc || street) && !pcSeen && !streetSeen) {
+        issues.push({ type: 'nap_address_not_visible', schemaType: label,
+          detail: `${label} address${street ? ' (' + street + (pc ? ', ' + pc : '') + ')' : ''} is not shown on the page — show the same address in visible text` });
+      }
+    } else if (!addr && !d.areaServed) {
+      issues.push({ type: 'nap_missing_address', schemaType: label,
+        detail: `${label} schema has neither address nor areaServed — add the street address, or areaServed for a service-area business` });
+    }
+  });
+
   // Detects page-type schemas whose `url` property describes a DIFFERENT page
   // than the one the schema is embedded on.  Classic symptom: a ContactPage
   // schema sitting on the homepage because the template never updates @type.
@@ -718,12 +771,16 @@ function detectMissingSchemas(foundTypes, blocks, pageType, pageData) {
   const reqs = SCHEMA_REQUIREMENTS[pageType] || SCHEMA_REQUIREMENTS.generic;
   const missing = [];
 
+  const hasLocalBusiness = LOCAL_BUSINESS_TYPES.some(t => foundTypes.has(t));
   reqs.required.forEach(type => {
     // Satisfied if exact type present OR any recognised schema.org subtype present.
     // This means NewsMediaOrganization satisfies the Organization requirement,
     // BlogPosting satisfies the Article requirement, etc.
+    // On local service / location pages, LocalBusiness (with its services) stands in for Service.
     const satisfied = foundTypes.has(type) ||
-      (SCHEMA_SUBTYPES[type] || []).some(sub => foundTypes.has(sub));
+      (SCHEMA_SUBTYPES[type] || []).some(sub => foundTypes.has(sub)) ||
+      (type === 'Service' && pageType === 'service_page' && hasLocalBusiness) ||
+      (type === 'Organization' && hasLocalBusiness);
     if (!satisfied) {
       missing.push({
         type,
@@ -737,7 +794,9 @@ function detectMissingSchemas(foundTypes, blocks, pageType, pageData) {
   reqs.recommended.forEach((type, idx) => {
     // Same subtype check for recommended schemas
     const present = foundTypes.has(type) ||
-      (SCHEMA_SUBTYPES[type] || []).some(sub => foundTypes.has(sub));
+      (SCHEMA_SUBTYPES[type] || []).some(sub => foundTypes.has(sub)) ||
+      (type === 'Organization' && hasLocalBusiness) ||
+      (type === 'LocalBusiness' && hasLocalBusiness);
     if (!present) {
       const reason = getRecommendedSchemaReason(type, pageType, pageData);
       if (reason) {

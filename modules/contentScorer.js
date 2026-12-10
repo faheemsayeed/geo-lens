@@ -126,7 +126,9 @@ function analyzeDirectAnswer(firstParagraph, title) {
   const first60Words = words.slice(0, 60).join(' ');
 
   const hasDefinition = hasDefinitionPattern(first60Words) || hasDefinitionPattern(text.slice(0, 300));
-  const hasTopic = title ? new RegExp(title.split(' ').slice(0, 3).join('|'), 'i').test(text.slice(0, 200)) : false;
+  const titleWords = (title || '').split(/\s+/).filter(w => w.length > 1).slice(0, 3)
+    .map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const hasTopic = titleWords.length ? new RegExp(titleWords.join('|'), 'i').test(text.slice(0, 200)) : false;
 
   let score = 50;
   if (hasDefinition) score += 35;

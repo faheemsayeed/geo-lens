@@ -303,8 +303,8 @@ export const SCHEMA_APPROPRIATENESS = {
     inappropriate:    ['Product', 'Recipe', 'Event', 'LocalBusiness']
   },
   service_page: {
-    rich_result_host: ['Service', 'Organization', 'BreadcrumbList', 'FAQPage', 'AggregateRating'],
-    suboptimal:       ['LocalBusiness', 'Person', 'HowTo'],
+    rich_result_host: ['Service', 'LocalBusiness', 'Organization', 'BreadcrumbList', 'FAQPage', 'AggregateRating'],
+    suboptimal:       ['Person', 'HowTo'],
     inappropriate:    ['Product', 'Recipe', 'NewsArticle', 'BlogPosting']
   },
   about_page: {
@@ -447,3 +447,17 @@ export const SCHEMA_TYPE_ALIASES = {
   LiveBlogPosting: 'BlogPosting', APIReference: 'TechArticle',
   SatiricalArticle: 'Article', AdvertiserContentArticle: 'Article', Report: 'Article'
 };
+
+/** LocalBusiness and its common subtypes, all validated as LocalBusiness (NAP rules). */
+export const LOCAL_BUSINESS_TYPES = [
+  'LocalBusiness', 'AnimalShelter', 'AutomotiveBusiness', 'AutoRepair', 'AutoDealer', 'ChildCare',
+  'Dentist', 'DryCleaningOrLaundry', 'EmergencyService', 'EmploymentAgency', 'EntertainmentBusiness',
+  'FinancialService', 'AccountingService', 'InsuranceAgency', 'FoodEstablishment', 'Restaurant', 'CafeOrCoffeeShop', 'Bakery',
+  'GovernmentOffice', 'HealthAndBeautyBusiness', 'BeautySalon', 'HairSalon', 'DaySpa', 'HealthClub',
+  'HomeAndConstructionBusiness', 'Electrician', 'GeneralContractor', 'HVACBusiness', 'HousePainter',
+  'Locksmith', 'MovingCompany', 'Plumber', 'RoofingContractor', 'LegalService', 'Attorney', 'Notary',
+  'Library', 'LodgingBusiness', 'Hotel', 'MedicalBusiness', 'MedicalClinic', 'Physician', 'Optician', 'Pharmacy',
+  'ProfessionalService', 'RealEstateAgent', 'RecyclingCenter', 'SelfStorage', 'ShoppingCenter',
+  'SportsActivityLocation', 'Store', 'TravelAgency', 'VeterinaryCare'
+];
+LOCAL_BUSINESS_TYPES.forEach(t => { if (t !== 'LocalBusiness' && !SCHEMA_TYPE_ALIASES[t]) SCHEMA_TYPE_ALIASES[t] = 'LocalBusiness'; });
