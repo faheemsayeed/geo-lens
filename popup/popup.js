@@ -103,7 +103,7 @@ async function runAudit() {
 
   if (pageData && pageData.contentType && !/html|xml/i.test(pageData.contentType)) {
     showError('Not a web page',
-      `This tab shows a ${pageData.contentType} file, not an HTML page. GEO Lens audits HTML pages.\n\nOpen a regular web page and try again.`);
+      `This tab shows a file of type ${pageData.contentType}, not an HTML page. GEO Lens audits HTML pages.\n\nOpen a regular web page and try again.`);
     return;
   }
 
