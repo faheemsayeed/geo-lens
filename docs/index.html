@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GEO Lens: AI search readiness audit for Chrome</title>
-<meta name="claude:search" content="Product landing page for GEO Lens, a Chrome extension that audits a web page for AI search readiness. It shows the extension's score with the weighted arithmetic behind it, the per-page-type weight table, a security review section with permissions and network requests, an install guide and an FAQ. White technical-report style with indigo accents and dark product screenshots.">
+<meta name="claude:search" content="Product landing page for GEO Lens, a Chrome extension that audits a web page for AI search readiness. It shows the extension's score with the weighted arithmetic behind it, the per-page-type weight table, a security review section with permissions and network requests, an Add to Chrome install section and an FAQ. White technical-report style with indigo accents and dark product screenshots.">
 <meta name="description" content="GEO Lens is a Chrome extension that audits a page for AI search readiness: AI crawler rules, structured data, extractable content, E-E-A-T and answer format, weighted by page type. Free, no account, no backend.">
 <link rel="canonical" href="https://faheemsayeed.github.io/geo-lens/">
 <meta property="og:type" content="website">
@@ -30,6 +30,8 @@
       "description": "Chrome extension that audits a web page for AI search readiness across crawler access, schema, content extractability, E-E-A-T and answer format, weighted by page type.",
       "url": "https://faheemsayeed.github.io/geo-lens/",
       "softwareVersion": "1.0.0",
+      "installUrl": "https://chromewebstore.google.com/detail/daknidkkpjfmodekbopoheboobgihelj",
+      "downloadUrl": "https://chromewebstore.google.com/detail/daknidkkpjfmodekbopoheboobgihelj",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
       "author": { "@id": "https://faheemsayeed.github.io/geo-lens/#author" },
       "codeRepository": "https://github.com/faheemsayeed/geo-lens",
@@ -96,6 +98,7 @@ nav .btn{min-height:38px;padding:0 14px;font-size:14.5px}
 .status p{font-size:15px;color:var(--mute)}
 .status strong{color:var(--ink);font-weight:600}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--warn);margin-right:8px;vertical-align:1px}
+.dot.live{background:var(--good)}
 .exhibit{margin-top:clamp(36px,5vw,64px);display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--soft)}
 .shot{background:var(--panel);display:flex;align-items:flex-start;justify-content:center}
 .ledger{padding:clamp(20px,3vw,40px);display:flex;flex-direction:column;gap:18px}
@@ -229,6 +232,9 @@ footer a{color:var(--mute)}
   .led th:nth-child(3),.led td:nth-child(3){display:none}
   .perm td:first-child{white-space:normal}
   .btn{white-space:normal}
+  nav .btn{white-space:nowrap}
+  nav .btn.sec{display:none}
+  .brand{white-space:nowrap}
 }
 </style>
 </head>
@@ -243,6 +249,7 @@ footer a{color:var(--mute)}
       <a href="#faq">FAQ</a>
     </div>
     <a class="btn sec" href="https://github.com/faheemsayeed/geo-lens">GitHub</a>
+    <a class="btn pri" href="https://chromewebstore.google.com/detail/daknidkkpjfmodekbopoheboobgihelj">Add to Chrome</a>
   </div>
 </nav>
 
@@ -255,9 +262,9 @@ footer a{color:var(--mute)}
         <p class="lede">GEO Lens reads the page, works out what kind of page it is, and checks what ChatGPT, Perplexity, Gemini and Google AI Overviews depend on: crawler permissions, structured data, extractable copy, authorship signals and answer formatting. You get a score you can recompute by hand and a list of fixes with their point value.</p>
       </div>
       <div class="status">
-        <p><span class="dot"></span><strong>In Chrome Web Store review.</strong> Version 1.0.0 has been submitted and the source is public. Until the listing is approved, you can load it from GitHub in about two minutes.</p>
+        <p><span class="dot live"></span><strong>Free on the Chrome Web Store.</strong> No account or sign-up. Install it, open any page and click the toolbar icon.</p>
         <div class="row">
-          <a class="btn pri" href="#install">Install from source</a>
+          <a class="btn pri" href="https://chromewebstore.google.com/detail/daknidkkpjfmodekbopoheboobgihelj">Add to Chrome</a>
           <a class="btn sec" href="https://github.com/faheemsayeed/geo-lens">Read the code</a>
         </div>
       </div>
@@ -422,20 +429,19 @@ footer a{color:var(--mute)}
 <section class="band install" id="install">
   <div class="wrap inst">
     <div>
-      <h2>Install it now, from source</h2>
-      <p class="lede">Version 1.0.0 is in Chrome Web Store review. Until it is approved, loading the unpacked extension gives you the same code that was submitted.</p>
+      <h2>Add GEO Lens to Chrome</h2>
+      <p class="lede">It installs from the Chrome Web Store like any other extension and updates itself when a new version is published.</p>
       <div class="row">
-        <a class="btn pri" href="https://github.com/faheemsayeed/geo-lens/archive/refs/heads/main.zip">Download the ZIP</a>
-        <a class="btn sec" href="https://github.com/faheemsayeed/geo-lens/releases">Watch for the store release</a>
+        <a class="btn pri" href="https://chromewebstore.google.com/detail/daknidkkpjfmodekbopoheboobgihelj">Add to Chrome</a>
+        <a class="btn sec" href="https://github.com/faheemsayeed/geo-lens">Build from source</a>
       </div>
-      <p class="small">On managed Chrome, policy often blocks unpacked extensions. If yours does, wait for the store listing. Admins can prepare the allowlist now with the store item ID <code>daknidkkpjfmodekbopoheboobgihelj</code>.</p>
+      <p class="small">On managed Chrome, an admin can allowlist or force-install it by its item ID, <code>daknidkkpjfmodekbopoheboobgihelj</code>, under Apps and extensions in the Google Admin console or with the ExtensionInstallAllowlist policy.</p>
     </div>
     <ol>
-      <li>Download the ZIP above and unzip it.</li>
-      <li>Open <code>chrome://extensions</code> in Chrome.</li>
-      <li>Turn on Developer mode, top right.</li>
-      <li>Click Load unpacked and choose the unzipped <code>geo-lens-main</code> folder.</li>
-      <li>Pin GEO Lens from the puzzle-piece menu, open any page and click the icon.</li>
+      <li>Open the <a href="https://chromewebstore.google.com/detail/daknidkkpjfmodekbopoheboobgihelj">Chrome Web Store listing</a> and click Add to Chrome.</li>
+      <li>Confirm the install. Chrome shows no permission warnings, because GEO Lens reads a tab only after you click its icon.</li>
+      <li>Pin GEO Lens from the puzzle-piece menu so the icon stays in the toolbar.</li>
+      <li>Open any page and click the icon to run the audit.</li>
     </ol>
   </div>
 </section>
@@ -454,6 +460,7 @@ footer a{color:var(--mute)}
 <footer>
   <div class="wrap">
     <span>GEO Lens 1.0.0</span>
+    <a href="https://chromewebstore.google.com/detail/daknidkkpjfmodekbopoheboobgihelj">Chrome Web Store</a>
     <a href="https://github.com/faheemsayeed/geo-lens">Source</a>
     <a href="https://github.com/faheemsayeed/geo-lens/issues">Report an issue</a>
     <a href="privacy.html">Privacy policy</a>

@@ -34,6 +34,10 @@ modules/             pageDetector, crawlerChecker, schemaAnalyzer, contentScorer
 utils/               constants (crawler list, weights, schema maps), helpers, schema templates
 ```
 
+## Install
+
+[GEO Lens on the Chrome Web Store](https://chromewebstore.google.com/detail/daknidkkpjfmodekbopoheboobgihelj)
+
 ## Install for development
 
 1. `chrome://extensions` → enable Developer mode
