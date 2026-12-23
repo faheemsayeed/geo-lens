@@ -1066,3 +1066,36 @@ body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
   margin-top: 1px;
 }
 .gc-issue-text { flex: 1; }
+
+/* ── AI answer state ──────────────────────────────────────────── */
+.answer-state { padding: 20px; }
+.answer-title { font-size: 15px; font-weight: 600; }
+.answer-question { margin-top: 4px; color: var(--text-secondary); }
+.answer-sources {
+  margin: 14px 0 16px;
+  max-height: 220px;
+  overflow-y: auto;
+  list-style-position: inside;
+  border-block: 1px solid var(--border);
+}
+.answer-sources li { padding: 7px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.answer-sources li + li { border-top: 1px solid var(--border); }
+.answer-sources:empty { display: none; }
+.answer-note { margin-top: 10px; font-size: 12px; color: var(--text-secondary); }
+
+.gap-row {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  color: #c7c9fb;
+  background: var(--bg-tertiary);
+  border: 0;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+.gap-row:hover { color: #fff; }
+.gap-row:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: -2px; }

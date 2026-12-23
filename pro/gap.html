@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Citation Gap · GEO Lens</title>
+  <link rel="stylesheet" href="gap.css">
+</head>
+<body>
+<header class="bar">
+  <span class="bar-name">GEO Lens <span>Citation Gap</span></span>
+  <span class="bar-plan" id="plan"></span>
+  <button class="link" id="open-pro" type="button">Get Pro</button>
+</header>
+
+<main>
+  <form id="setup">
+    <h1>Why did the AI cite them and not you?</h1>
+    <p class="lede">Pick a page of yours and the pages an AI answer cited. GEO Lens fetches each one's HTML and lists what the cited pages share that yours lacks.</p>
+
+    <label for="question">Question asked</label>
+    <input id="question" type="text" required placeholder="best invoicing software for freelancers">
+
+    <div class="pair">
+      <div>
+        <label for="my-url">Your page</label>
+        <input id="my-url" type="url" required placeholder="https://">
+      </div>
+      <div>
+        <label for="engine">Answer from</label>
+        <select id="engine"></select>
+      </div>
+    </div>
+
+    <fieldset>
+      <legend>Cited pages <span id="picked"></span></legend>
+      <div id="sources"></div>
+      <label for="extra">Add links, one per line</label>
+      <textarea id="extra" rows="3"></textarea>
+    </fieldset>
+
+    <p class="change" id="setup-note" hidden></p>
+    <p class="error" id="setup-error" role="alert"></p>
+    <button class="primary" id="run" type="submit">Compare pages</button>
+    <p class="hint">Chrome will ask to let GEO Lens read these sites. That access is given back when the comparison ends.</p>
+  </form>
+
+  <p id="progress" role="status" hidden></p>
+  <article id="report" hidden></article>
+
+  <section id="history" hidden>
+    <h2>Saved comparisons</h2>
+    <div id="history-list"></div>
+  </section>
+</main>
+
+<dialog id="pro-dialog">
+  <form method="dialog"><button class="link close" aria-label="Close">Close</button></form>
+  <h2>GEO Lens Pro</h2>
+  <div id="pro-body"></div>
+</dialog>
+
+<script type="module" src="gap.js"></script>
+</body>
+</html>

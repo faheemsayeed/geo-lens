@@ -12,21 +12,33 @@
 </head>
 <body>
 <h1>GEO Lens Privacy Policy</h1>
-<p><strong>Last updated:</strong> December 10, 2026</p>
+<p><strong>Last updated:</strong> December 23, 2026</p>
 
 <p>GEO Lens is a Chrome extension that audits a web page for AI search visibility. This policy explains what the extension reads, what it does with it, and what it does not do.</p>
 
 <h2>Summary</h2>
-<p>GEO Lens does not collect, store, sell or share any personal data. All analysis runs inside your browser. Nothing is sent to the developer or to any third party.</p>
+<p>GEO Lens does not collect, sell or share personal data, and nothing is sent to the developer. All analysis runs inside your browser. The one thing sent to a third party is a Pro licence key, which goes to Gumroad to check that it is valid, and only if you enter one.</p>
+<p>Citation Gap and Pro are part of version 1.1.0 and later. Everything else applies to all versions.</p>
 
 <h2>What the extension reads</h2>
 <p>Only when you click the GEO Lens icon, the extension reads the page in your current tab: its HTML structure, headings, text, links, images, meta tags and structured data (JSON-LD and Microdata). Chrome's <code>activeTab</code> permission limits this to the tab you clicked on, at the moment you clicked.</p>
 <p>To check crawler access, GEO Lens also requests these public files from the same website you are auditing: <code>robots.txt</code>, <code>llms.txt</code>, <code>/.well-known/llms.txt</code>, <code>llms-full.txt</code> and the site's XML sitemap files. These are ordinary requests to that website, the same as visiting those URLs yourself.</p>
 
+<h2>Citation Gap (version 1.1.0 and later)</h2>
+<ul>
+  <li>If you click the icon on an AI answer page, such as a ChatGPT conversation, GEO Lens reads your latest question and the links on that page.</li>
+  <li>When you click <em>Compare pages</em>, Chrome asks whether GEO Lens may read the sites you chose. If you agree, it requests your page, its <code>robots.txt</code> and the cited pages, without cookies. These are requests from your browser to those sites. The access is given back when the comparison ends.</li>
+  <li>The question and links are kept in the browser's memory until you close it.</li>
+</ul>
+
+<h2>Pro licence (version 1.1.0 and later)</h2>
+<p>Pro is sold through Gumroad, which handles payment under <a href="https://gumroad.com/privacy">its own privacy policy</a>. When you activate Pro, and every few days while you use it, GEO Lens sends your licence key to <code>api.gumroad.com</code>. It sends no page addresses, questions or results.</p>
+
 <h2>What happens to that data</h2>
 <ul>
   <li>It is analysed locally in your browser to produce the audit you see in the popup.</li>
   <li>It is discarded when you close the popup. GEO Lens does not save audits, browsing history or page content.</li>
+  <li>With Pro, each comparison is saved in this browser: the question, page addresses, date and findings, but not page text. Your licence key and report branding are saved there too, and a count of free comparisons is kept for everyone. Removing the extension deletes all of it.</li>
   <li>If you click <em>Export JSON</em>, the audit is saved as a file on your own computer. It is not uploaded anywhere.</li>
 </ul>
 
@@ -34,7 +46,7 @@
 <ul>
   <li>No analytics, tracking, telemetry or advertising.</li>
   <li>No accounts, sign-in or cookies of its own.</li>
-  <li>No servers: the extension never sends data to the developer.</li>
+  <li>No developer servers: the extension never sends data to the developer.</li>
   <li>No remote code: all code ships inside the extension package.</li>
   <li>No background activity: it does nothing until you click its icon.</li>
 </ul>
@@ -43,6 +55,8 @@
 <ul>
   <li><code>activeTab</code>: read the page you are auditing, only after you click the icon.</li>
   <li><code>scripting</code>: run the page-reading script in that tab.</li>
+  <li><code>storage</code> (1.1.0 and later): keep the items listed above in your browser.</li>
+  <li>Optional site access (1.1.0 and later): read the pages you choose to compare. Off until you agree to Chrome's prompt.</li>
 </ul>
 
 <h2>Changes</h2>

@@ -16,10 +16,12 @@ jobs:
           node-version: 22
       - name: Syntax check
         run: |
-          for f in background.js $(find modules utils popup -name '*.js'); do
+          for f in background.js $(find modules utils popup pro -name '*.js'); do
             node --check --input-type=module < "$f"
           done
           node --check content.js
+      - name: Tests
+        run: node --test tests/*.test.mjs
       - name: Manifest limits (Chrome Web Store)
         run: |
           node -e "
