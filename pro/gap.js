@@ -48,9 +48,23 @@ async function init() {
       h('label', { class: 'source', title: s.url },
         h('input', { type: 'checkbox', value: s.url, checked: i < MAX_CITED_PAGES }),
         h('span', {}, shortUrl(s.url)))));
+    // The answer is kept while the user moves on to their own page, so say where it came from.
+    const time = new Date(gapAnswer.capturedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    $('from-answer').append(`Question and links are from the ${ENGINES[gapAnswer.engineId].label} answer you opened at ${time}. `,
+      h('button', { type: 'button', class: 'link', onclick: clearAnswer }, 'Clear them'));
+    $('from-answer').hidden = false;
   }
   updatePicked();
   await refreshPlan();
+}
+
+async function clearAnswer() {
+  await chrome.storage.session.remove('gapAnswer');
+  $('question').value = '';
+  $('sources').replaceChildren();
+  $('from-answer').hidden = true;
+  updatePicked();
+  $('question').focus();
 }
 
 async function refreshPlan() {

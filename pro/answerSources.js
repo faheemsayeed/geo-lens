@@ -22,6 +22,9 @@
     question = clean(last('user-query')?.textContent);
   } else if (host === 'claude.ai') {
     question = clean(last('[data-testid="user-message"]')?.textContent);
+  } else if (host === 'copilot.microsoft.com') {
+    answer = last('[data-content="ai-message"]');
+    question = clean(last('[data-content="user-message"]')?.textContent);
   } else if (host === 'perplexity.ai') {
     question = clean(document.querySelector('main h1, h1')?.textContent) || clean(document.title.replace(/[-|–]\s*Perplexity.*$/i, ''));
   } else if (/^google\./.test(host)) {
@@ -32,11 +35,14 @@
   const root = scoped ? answer : (document.querySelector('main, [role="main"]') || document.body);
 
   // Links that belong to the engine itself (help, policies, account), not sources.
+  // Google is matched by name: the last two labels of google.co.uk are just "co.uk".
+  const onGoogle = /(^|\.)google\./.test(host);
   const site = host.split('.').slice(-2).join('.');
-  const own = h => h === site || h.endsWith('.' + site) ||
-    (host === 'chatgpt.com' && /^(help|auth|chat|status)\.openai\.com$/.test(h)) ||
-    (host === 'claude.ai' && /^(support|status)\.(anthropic|claude)\.com$/.test(h)) ||
-    (/(^|\.)google\./.test(host) && /(^|\.)(google\.[a-z.]+|gstatic\.com|googleusercontent\.com)$/.test(h));
+  const own = h => onGoogle
+    ? /(^|\.)(google\.(com?\.)?[a-z]{2,3}|gstatic\.com|googleusercontent\.com)$/.test(h)
+    : h === site || h.endsWith('.' + site) ||
+      (host === 'chatgpt.com' && /^(help|auth|chat|status)\.openai\.com$/.test(h)) ||
+      (host === 'claude.ai' && /^(support|status)\.(anthropic|claude)\.com$/.test(h));
 
   const seen = new Map();
   root.querySelectorAll('a[href]').forEach(a => {
