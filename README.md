@@ -18,10 +18,16 @@ GEO Lens detects the page type (homepage, blog article, product, service, FAQ, a
 
 Output: a 0–100 GEO score and grade, a prioritized action plan with estimated point impact, JSON-LD templates for missing schema, and a full JSON export.
 
+## Citation Gap and Pro
+
+Click the icon on a ChatGPT, Perplexity, Claude, Gemini, Copilot or Google AI Mode answer and GEO Lens lists the pages it links to. Citation Gap then fetches the HTML of those pages and of yours, and reports the traits and topics most of them share that your page lacks. Gaps are ordered by the odds in a [published citation study](https://tjrobertson.com/ai-citation-study/); they are associations, not guarantees.
+
+The page audit is free. Citation Gap includes three free comparisons. Pro adds unlimited comparisons, saved runs with what changed since last time, and branded PDF reports.
+
 ## Design
 
 - Vanilla JS, no build step, no dependencies, ~350 KB.
-- Client-side only: no servers, analytics or remote code. Permissions are `activeTab` and `scripting` only.
+- Client-side only: no developer servers, analytics or remote code. Permissions are `activeTab`, `scripting` and `storage`; site access for Citation Gap is optional, asked for per comparison and given back afterwards.
 - `content.js` extracts a serializable snapshot of the DOM; `modules/` are pure functions over that snapshot, so each analyzer can be tested in isolation.
 - `background.js` fetches robots.txt / llms.txt / sitemaps with timeouts and byte caps, follows sitemap indexes, and treats HTML soft-404s as missing.
 
@@ -31,6 +37,8 @@ content.js           DOM extraction (injected on click)
 popup/               UI and audit orchestration
 modules/             pageDetector, crawlerChecker, schemaAnalyzer, contentScorer,
                      eeatAnalyzer, answerFormatChecker, scoreEngine, actionPlan, llmstxtParser
+pro/                 Citation Gap page, trait reader, gap analysis, licence check
+tests/               node --test tests/*.test.mjs
 utils/               constants (crawler list, weights, schema maps), helpers, schema templates
 ```
 
@@ -46,12 +54,12 @@ utils/               constants (crawler list, weights, schema maps), helpers, sc
 
 ## Privacy
 
-See the [privacy policy](https://faheemsayeed.github.io/geo-lens/privacy.html). Nothing leaves the browser.
+See the [privacy policy](https://faheemsayeed.github.io/geo-lens/privacy.html). Page content never leaves the browser. Pro sends its licence key to Gumroad.
 
 ## Release
 
-`scripts/package.sh` builds `geo-lens-v<version>.zip` (runtime files only) for the Chrome Web Store. CI runs a syntax check, validates manifest limits, and uploads the zip as a build artifact on every push.
+`scripts/package.sh` builds `geo-lens-v<version>.zip` (runtime files only) for the Chrome Web Store. Until `pro/config.js` holds the Gumroad product ID and checkout link, the zip is named `NOT-FOR-STORE`. CI runs a syntax check, validates manifest limits, and uploads the zip as a build artifact on every push.
 
 ## License
 
-[MIT](LICENSE). The license covers the code; the GEO Lens name and icon are not licensed for use by forks.
+[MIT](LICENSE) for everything except `pro/`, which is source-available under [its own licence](pro/LICENSE). The licences cover the code; the GEO Lens name and icon are not licensed for use by forks.

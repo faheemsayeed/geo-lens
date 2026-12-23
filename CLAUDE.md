@@ -29,6 +29,10 @@ geo-lens/
 │   ├── pageDetector.js, crawlerChecker.js, schemaAnalyzer.js,
 │   ├── contentScorer.js, eeatAnalyzer.js, answerFormatChecker.js,
 │   ├── scoreEngine.js, actionPlan.js, llmstxtParser.js
+├── pro/                   Citation Gap + Pro licence (own LICENSE, not MIT)
+│   ├── config.js (Gumroad IDs, price), engines.js, answerSources.js (injected),
+│   ├── pageTraits.js, gapAnalysis.js, text.js, license.js, gap.html/js/css
+├── tests/                 node --test tests/*.test.mjs
 ├── utils/                 Shared helpers
 │   ├── domHelpers.js, fetchHelpers.js, schemaTemplates.js, constants.js
 ├── icons/                 16, 48, 128 px
@@ -171,11 +175,17 @@ fields.
 - "No Contact page link" detector improvement (currently misses footer links, 
   "talk to us", "get in touch")
 
+## Pro tier rules
+
+- The single-page audit stays free. Never move an existing free check behind Pro.
+- Citation Gap states evidence, not promises: every trait in TRAITS (pro/gapAnalysis.js)
+  carries a figure from the cited study. Do not add a trait without one.
+- Site access stays optional and per comparison. A required host permission would
+  disable the extension for existing users until they accept a new warning.
+
 ## Out of scope for v1
 
 - Schema auto-generation (Pro tier)
-- PDF export (Pro tier)
 - Multi-page batch audits (Pro tier)
 - Cloud sync / sharing links (Pro tier)
-- Historical audit tracking (Pro tier)
 - HTML client-shareable report (Pro tier)

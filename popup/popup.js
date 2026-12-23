@@ -11,6 +11,7 @@ import { calculateScore, getScoreColor, getGrade } from '../modules/scoreEngine.
 import { generateActionPlan } from '../modules/actionPlan.js';
 import { generateSchemaTemplate } from '../utils/schemaTemplates.js';
 import { PAGE_TYPE_LABELS } from '../utils/constants.js';
+import { ENGINES, detectEngine } from '../pro/engines.js';
 
 // ── State ──────────────────────────────────────────────────────────────────────
 let auditResults = null;
@@ -57,6 +58,12 @@ function bindUI() {
 
   // Export JSON
   document.getElementById('export-json-btn').addEventListener('click', exportAuditJson);
+
+  // Citation Gap
+  document.getElementById('gap-btn').addEventListener('click', () =>
+    openGap({ gapPage: { url: pageData.url, renderedWords: pageData.wordCount } }));
+
+  document.getElementById('footer-version').textContent = `v${chrome.runtime.getManifest().version} · GEO Lens`;
 }
 
 // ── Audit Pipeline ─────────────────────────────────────────────────────────────
@@ -81,6 +88,12 @@ async function runAudit() {
   const restriction = getRestrictedReason(tab.url);
   if (restriction) {
     showError('Cannot audit this page', restriction);
+    return;
+  }
+
+  const engineId = detectEngine(tab.url);
+  if (engineId) {
+    await showAnswer(tab, engineId);
     return;
   }
 
@@ -196,6 +209,41 @@ async function runAudit() {
   }
 }
 
+
+// ── AI answer pages ────────────────────────────────────────────────────────────
+// The tab holds an AI answer, not a page to audit: list what it cited and hand
+// the list to Citation Gap.
+async function showAnswer(tab, engineId) {
+  updateHeaderUrl(tab.url);
+  const label = ENGINES[engineId].label;
+  let answer;
+  try {
+    const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['pro/answerSources.js'] });
+    answer = result;
+  } catch (e) {
+    showError('Cannot read this answer', friendlyInjectionError(e.message, tab.url));
+    return;
+  }
+
+  const { sources, question, scoped } = answer;
+  document.getElementById('loading-state').classList.add('hidden');
+  document.getElementById('answer-state').classList.remove('hidden');
+  document.getElementById('answer-title').textContent = sources.length
+    ? `${label} links to ${sources.length} page${sources.length === 1 ? '' : 's'} here`
+    : `No linked sources found in this ${label} answer`;
+  document.getElementById('answer-question').textContent = question;
+  document.getElementById('answer-sources').innerHTML = sources
+    .map(s => `<li title="${escAttr(s.url)}">${escHtml(s.url.replace(/^https?:\/\/(www\.)?/, ''))}</li>`).join('');
+  document.getElementById('answer-note').textContent = sources.length
+    ? (scoped ? 'Next, choose which of these to compare your page with.' : 'This list covers the whole chat page. On the next screen, untick links that are not sources for the answer.')
+    : 'If the answer has a Sources panel, open it and click the icon again. You can also paste the links on the next screen.';
+  document.getElementById('answer-compare-btn').onclick = () => openGap({ gapAnswer: { ...answer, engineId } });
+}
+
+async function openGap(handoff) {
+  await chrome.storage.session.set(handoff);
+  await chrome.tabs.create({ url: chrome.runtime.getURL('pro/gap.html') });
+}
 
 // ── Restricted / unreadable pages ──────────────────────────────────────────────
 const NAVIGATE_MSG = '\n\nNavigate to a regular website and try again.';

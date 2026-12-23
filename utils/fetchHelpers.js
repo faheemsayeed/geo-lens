@@ -97,24 +97,14 @@ export function checkCrawlerInRobots(botName, parsedRobots, pageUrl) {
 
   const { groups } = parsedRobots;
 
-  // Check for exact bot match first, then wildcard
-  let exactMatch = null;
-  let wildcardMatch = null;
+  // Groups naming the bot win over wildcard groups; several groups for the same
+  // agent count as one (RFC 9309).
+  const named = agent => groups.filter(g => g.agents.some(a => a.toLowerCase() === agent));
+  const exact = named(botName.toLowerCase());
+  const matched = exact.length ? exact : named('*');
+  const matchType = exact.length ? 'exact' : matched.length ? 'wildcard' : null;
 
-  for (const group of groups) {
-    const agents = group.agents.map(a => a.toLowerCase());
-    if (agents.includes(botName.toLowerCase())) {
-      exactMatch = group;
-    }
-    if (agents.includes('*')) {
-      wildcardMatch = group;
-    }
-  }
-
-  const targetGroup = exactMatch || wildcardMatch;
-  const matchType = exactMatch ? 'exact' : wildcardMatch ? 'wildcard' : null;
-
-  if (!targetGroup) {
+  if (!matched.length) {
     return {
       status: 'no_rule',
       source: 'robots.txt',
@@ -124,41 +114,39 @@ export function checkCrawlerInRobots(botName, parsedRobots, pageUrl) {
     };
   }
 
-  const urlPath = pageUrl ? new URL(pageUrl).pathname : '/';
+  const targetGroup = {
+    agents: [...new Set(matched.flatMap(g => g.agents))],
+    rules: matched.flatMap(g => g.rules),
+    startLine: matched[0].startLine
+  };
+  const parsedUrl = pageUrl ? new URL(pageUrl) : null;
+  const urlPath = parsedUrl ? parsedUrl.pathname + parsedUrl.search : '/';
 
-  // Check rules in order (first matching rule wins in robots.txt)
-  for (const rule of targetGroup.rules) {
-    if (pathMatches(rule.path, urlPath)) {
-      if (rule.type === 'disallow' && rule.path !== '') {
-        return {
-          status: 'blocked',
-          source: 'robots.txt',
-          details: `User-agent: ${targetGroup.agents.join(', ')}\nDisallow: ${rule.path}`,
-          line: rule.line,
-          matchType,
-          recommendation: `Remove or modify the "Disallow: ${rule.path}" rule for ${botName} to allow access to this content.`
-        };
-      } else if (rule.type === 'allow') {
-        return {
-          status: 'allowed',
-          source: 'robots.txt',
-          details: `User-agent: ${targetGroup.agents.join(', ')}\nAllow: ${rule.path}`,
-          line: rule.line,
-          matchType,
-          recommendation: null
-        };
-      } else if (rule.type === 'disallow' && rule.path === '') {
-        // Empty Disallow means allowed
-        return {
-          status: 'allowed',
-          source: 'robots.txt',
-          details: `User-agent: ${targetGroup.agents.join(', ')}\nDisallow: (empty — means allow all)`,
-          line: rule.line,
-          matchType,
-          recommendation: null
-        };
-      }
-    }
+  // The longest matching path wins, whatever the order; Allow wins a tie.
+  // An empty Disallow blocks nothing, so it never matches.
+  const rule = targetGroup.rules
+    .filter(r => r.path !== '' && pathMatches(r.path, urlPath))
+    .sort((a, b) => b.path.length - a.path.length || (a.type === 'allow' ? -1 : 1))[0];
+
+  if (rule?.type === 'disallow') {
+    return {
+      status: 'blocked',
+      source: 'robots.txt',
+      details: `User-agent: ${targetGroup.agents.join(', ')}\nDisallow: ${rule.path}`,
+      line: rule.line,
+      matchType,
+      recommendation: `Remove or modify the "Disallow: ${rule.path}" rule for ${botName} to allow access to this content.`
+    };
+  }
+  if (rule) {
+    return {
+      status: 'allowed',
+      source: 'robots.txt',
+      details: `User-agent: ${targetGroup.agents.join(', ')}\nAllow: ${rule.path}`,
+      line: rule.line,
+      matchType,
+      recommendation: null
+    };
   }
 
   // No matching rule — defaults to allowed
